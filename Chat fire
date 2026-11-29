@@ -15,8 +15,12 @@ _G.NothingChatUsers = {}
 
 -- [ CONFIGURATION ]
 
-local FIREBASE_1 = "https://roblox-chat-112d0-default-rtdb.firebaseio.com"
-local FIREBASE_2 = "https://roblox-chat-2-default-rtdb.firebaseio.com"
+-- local FIREBASE_1 = "https://roblox-chat-112d0-default-rtdb.firebaseio.com"
+-- local FIREBASE_2 = "https://roblox-chat-2-default-rtdb.firebaseio.com"
+
+local FIREBASE_1 = "https://backup-server-chatrblx-default-rtdb.firebaseio.com"
+local FIREBASE_2 = "https://backup-server-chatrblx-default-rtdb.firebaseio.com"
+
 
 local function getFirebaseURL()
     local day = tonumber(os.date("!%d"))
