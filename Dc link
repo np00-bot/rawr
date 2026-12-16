@@ -3,7 +3,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local LocalPlayer = Players.LocalPlayer
 
-local DISCORD_LINK = "https://discord.gg/GysbMZrGBd"
+local DISCORD_LINK = "https://discord.gg/zAb5Zth2B7"
 
 -- Copy link
 local copied = false
