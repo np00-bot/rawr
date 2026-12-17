@@ -208,14 +208,56 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 --==================================================
+-- 
+--==================================================
 -- CHAT DISPLAY
 --==================================================
-local function getTag(username)
-    local key = string.lower(tostring(username or ""))
-    if CONFIG.Tags.Owner[key] then return "<font color='#FFD84D'>[OWNER]</font> " end
-    if CONFIG.Tags.Admin[key] then return "<font color='#FF5555'>[ADMIN]</font> " end
-    if CONFIG.Tags.VIP[key] then return "<font color='#E6C65C'>[VIP]</font> " end
-    return ""
+
+local alphabetColors = {
+    A = Color3.fromRGB(255, 100, 100),
+    B = Color3.fromRGB(100, 180, 255),
+    C = Color3.fromRGB(100, 220, 150),
+    D = Color3.fromRGB(220, 150, 255),
+    E = Color3.fromRGB(255, 180, 80),
+    F = Color3.fromRGB(100, 220, 220),
+    G = Color3.fromRGB(255, 130, 190),
+    H = Color3.fromRGB(190, 190, 100),
+    I = Color3.fromRGB(255, 150, 100),
+    J = Color3.fromRGB(150, 150, 255),
+    K = Color3.fromRGB(100, 200, 255),
+    L = Color3.fromRGB(150, 255, 150),
+    M = Color3.fromRGB(255, 150, 200),
+    N = Color3.fromRGB(200, 150, 255),
+    O = Color3.fromRGB(255, 220, 100),
+    P = Color3.fromRGB(100, 255, 220),
+    Q = Color3.fromRGB(255, 120, 120),
+    R = Color3.fromRGB(120, 180, 255),
+    S = Color3.fromRGB(180, 255, 120),
+    T = Color3.fromRGB(220, 120, 255),
+    U = Color3.fromRGB(255, 180, 120),
+    V = Color3.fromRGB(120, 255, 180),
+    W = Color3.fromRGB(180, 180, 255),
+    X = Color3.fromRGB(255, 120, 180),
+    Y = Color3.fromRGB(180, 220, 100),
+    Z = Color3.fromRGB(100, 220, 255),
+}
+
+local function getNameColor(username)
+    local firstLetter = string.upper(
+        string.sub(tostring(username or "U"), 1, 1)
+    )
+
+    return alphabetColors[firstLetter]
+        or Color3.fromRGB(200, 200, 200)
+end
+
+local function toHex(color)
+    return string.format(
+        "#%02X%02X%02X",
+        math.floor(color.R * 255),
+        math.floor(color.G * 255),
+        math.floor(color.B * 255)
+    )
 end
 
 local function displayInRobloxChat(username, displayName, message)
@@ -223,25 +265,43 @@ local function displayInRobloxChat(username, displayName, message)
     displayName = tostring(displayName or username)
     message = tostring(message or "")
 
-    -- Escape rich-text characters supplied by chat users.
-    message = message:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    -- Escape rich-text characters.
+    message = message:gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+
+    displayName = displayName:gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+
+    local nameColor = toHex(getNameColor(username))
     local tag = getTag(username)
+
     local formatted = string.format(
-        "%s<font color='#A8D8FF'><b>%s</b></font> <font color='#F5F5F5'>%s</font>",
-        tag, displayName, message
+        "%s<font color='%s'><b>%s</b></font> <font color='#FFFF00'>%s</font>",
+        tag,
+        nameColor,
+        displayName,
+        message
     )
 
     if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-        local channel = TextChatService.TextChannels:FindFirstChild("RBXSystem")
+        local channel =
+            TextChatService.TextChannels:FindFirstChild("RBXSystem")
             or TextChatService.TextChannels:FindFirstChild("RBXGeneral")
+
         if channel then
-            pcall(function() channel:DisplaySystemMessage(formatted) end)
+            pcall(function()
+                channel:DisplaySystemMessage(formatted)
+            end)
         end
     else
         pcall(function()
             StarterGui:SetCore("ChatMakeSystemMessage", {
-                Text = (tag:gsub("<[^>]->", "")) .. displayName .. ": " .. message,
-                Color = Color3.fromRGB(245, 245, 245),
+                Text = (tag:gsub("<[^>]->", ""))
+                    .. displayName .. ": " .. message,
+
+                Color = Color3.fromRGB(255, 255, 0),
                 Font = Enum.Font.SourceSans,
                 FontSize = Enum.FontSize.Size18,
             })
@@ -251,16 +311,24 @@ end
 
 local function displayBubble(username, message)
     local speaker = Players:FindFirstChild(tostring(username or ""))
-    if not speaker or not speaker.Character then return end
+
+    if not speaker or not speaker.Character then
+        return
+    end
+
     pcall(function()
         if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
             TextChatService:DisplayBubble(speaker.Character, message)
         else
             local head = speaker.Character:FindFirstChild("Head")
-            if head then ChatService:Chat(head, message, Enum.ChatColor.White) end
+
+            if head then
+                ChatService:Chat(head, message, Enum.ChatColor.White)
+            end
         end
     end)
 end
+
 
 --==================================================
 -- WEBSOCKET
