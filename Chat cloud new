@@ -405,11 +405,34 @@ task.spawn(function()
     end
 end)
 
+
+
+--==================================================
+-- JOIN ANNOUNCEMENT
+--==================================================
+task.spawn(function()
+    while not connected and not stopping do
+        task.wait(0.5)
+    end
+
+    if connected and not stopping then
+        local joinMessage = string.format(
+            "%s (@%s) joined",
+            LocalPlayer.DisplayName,
+            LocalPlayer.Name
+        )
+
+        sendMessage(joinMessage)
+    end
+end)
+
+
 -- Cleanup if the UI is removed.
 ScreenGui.Destroying:Connect(function()
     stopping = true
     closeSocket()
     _G.NothingPanelChatOnly = nil
 end)
+
 
 print("[Nothing Chat] Chat-only client loaded. Press ; to type.")
