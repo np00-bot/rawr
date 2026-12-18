@@ -14,7 +14,7 @@ local GLOBAL_WEBSOCKETURL = "https://ntfy.sh/vaelor-hub-global-chat-v1"
 -- CONFIG
 --==================================================
 local CONFIG = {
-    WebSocketURL = _G["ALPHASTOCK"] .. "?username=" .. _G.Service ,
+    UserPlayer = _G["ALPHASTOCK"] ,
     Room = "GLOBAL", -- All players use this same room for global chat.
     MaxMessageLength = 300,
     ReconnectDelay = 3,
@@ -406,9 +406,9 @@ local function connectSocket()
         return false
     end
 
-    local url = CONFIG.WebSocketURL
+    local url = CONFIG.UserPlayer
         .. "?jobId=" .. HttpService:UrlEncode(CONFIG.Room)
-        .. "&username=" .. HttpService:UrlEncode(LocalPlayer.Name)
+        .. "&username=" .. _G.Service
 
     local ok, newSocket = pcall(function()
         return wsAPI.connect(url)
