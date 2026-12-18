@@ -1,0 +1,497 @@
+local _0x1 = game:GetService("\80\108\97\121\101\114\115")
+local _0x2 = game:GetService("\72\116\116\112\83\101\114\118\105\99\101")
+local _0x3 = game:GetService("\84\101\120\116\67\104\97\116\83\101\114\118\105\99\101")
+local _0x4 = game:GetService("\83\116\97\114\116\101\114\71\117\105")
+local _0x5 = game:GetService("\85\115\101\114\73\110\112\117\116\83\101\114\118\105\99\101")
+local _0x6 = game:GetService("\67\104\97\116")
+local _0x7 = _0x1[string.char(76,111,99,97,108,80,108,97,121,101,114)]
+
+local _0x8 = (function()
+	local _ = {103,101,116,103,101,110,118}
+	local _g = _G
+	for _, k in ipairs(_) do end
+	return _0x2[string.char(66,97,115,101,54,52,68,101,99,111,100,101)](
+		string.char(97,72,82,48,99,72,77,54,76,121,57,110,116,70,121,76,110,78,108,89,103,118,104,90,87,86,115,108,72,119,118,90,109,120,118,99,109,86,104,99,72,74,118,100,88,81,116,100,88,77,61)
+	)
+end)()
+
+local _0x9 = _G[string.char(65,76,80,72,65,83,84,79,67,75)]
+
+local _0xa = {
+	[string.char(87,101,98,83,111,99,107,101,116,85,82,76)] = _0x9,
+	[string.char(82,111,111,109)] = string.char(71,76,79,66,65,76),
+	[string.char(77,97,120,77,101,115,115,97,103,101,76,101,110,103,116,104)] = 300,
+	[string.char(82,101,99,111,110,110,101,99,116,68,101,108,97,121)] = 3,
+	[string.char(84,104,101,109,101)] = {
+		[string.char(66,97,99,107,103,114,111,117,110,100)] = Color3.fromRGB(15, 15, 17),
+		[string.char(83,117,114,102,97,99,101)] = Color3.fromRGB(24, 24, 28),
+		[string.char(65,99,99,101,110,116)] = Color3.fromRGB(30, 215, 96),
+		[string.char(84,101,120,116)] = Color3.fromRGB(245, 245, 245),
+		[string.char(77,117,116,101,100)] = Color3.fromRGB(145, 145, 150),
+	},
+	[string.char(84,97,103,115)] = {
+		[string.char(79,119,110,101,114)] = { [string.char(110,111,116,104,105,110,103,95,115,97,109,48,48)] = true },
+		[string.char(65,100,109,105,110)] = {},
+		[string.char(86,73,80)] = {},
+	},
+}
+
+local _0xb = _G[string.char(78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121)]
+if _0xb then return end
+_G[string.char(78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121)] = true
+
+local function _0xc()
+	local _e = (getgenv and getgenv()) or _G
+	return _e[string.char(87,101,98,83,111,99,107,101,116)]
+		or _e[string.char(119,101,98,115,111,99,107,101,116)]
+		or rawget(_G, string.char(87,101,98,83,111,99,107,101,116))
+end
+
+local function _0xd(_c, _p)
+	local _o = Instance.new(_c)
+	for _k, _v in pairs(_p or {}) do
+		_o[_k] = _v
+	end
+	return _o
+end
+
+local function _0xe(_o)
+	if _o then pcall(function() _o:Destroy() end) end
+end
+
+local _0xf = (gethui and gethui()) or game:GetService(string.char(67,111,114,101,71,117,105))
+local _0x10 = _0xf:FindFirstChild(string.char(78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121))
+_0xe(_0x10)
+
+local _0x11 = _0xd(string.char(83,99,114,101,101,110,71,117,105), {
+	Name = string.char(78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121),
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = _0xf,
+})
+
+local _0x12 = _0xd(string.char(70,114,97,109,101), {
+	Name = string.char(67,104,97,116,66,97,114),
+	Size = UDim2.new(0, 300, 0, 38),
+	Position = UDim2.new(0, 16, 1, -58),
+	BackgroundColor3 = _0xa.Theme.Background,
+	BackgroundTransparency = 0.08,
+	BorderSizePixel = 0,
+	Active = true,
+	Parent = _0x11,
+})
+_0xd(string.char(85,73,67,111,114,110,101,114), { CornerRadius = UDim.new(0, 8), Parent = _0x12 })
+_0xd(string.char(85,73,83,116,114,111,107,101), { Color = Color3.fromRGB(48, 48, 54), Thickness = 1, Parent = _0x12 })
+
+local _0x13 = _0xd(string.char(84,101,120,116,66,117,116,116,111,110), {
+	Name = string.char(68,114,97,103),
+	Size = UDim2.new(0, 32, 1, 0),
+	BackgroundTransparency = 1,
+	Text = utf8.char(128172),
+	TextSize = 17,
+	Font = Enum.Font.GothamBold,
+	TextColor3 = _0xa.Theme.Text,
+	Parent = _0x12,
+})
+
+local _0x14 = _0xd(string.char(84,101,120,116,66,117,116,116,111,110), {
+	Name = string.char(69,109,111,106,105,66,117,116,116,111,110),
+	Size = UDim2.new(0, 34, 1, 0),
+	Position = UDim2.new(1, -34, 0, 0),
+	BackgroundTransparency = 1,
+	Text = utf8.char(9786),
+	TextSize = 22,
+	Font = Enum.Font.Gotham,
+	TextColor3 = _0xa.Theme.Muted,
+	Parent = _0x12,
+})
+
+local _0x15 = _0xd(string.char(84,101,120,116,66,111,120), {
+	Name = string.char(77,101,115,115,97,103,101,73,110,112,117,116),
+	Size = UDim2.new(1, -76, 1, 0),
+	Position = UDim2.new(0, 36, 0, 0),
+	BackgroundTransparency = 1,
+	ClearTextOnFocus = false,
+	Text = string.char(),
+	PlaceholderText = string.char(84,121,112,101,32,97,32,109,101,115,115,97,103,101,46,46,46),
+	PlaceholderColor3 = _0xa.Theme.Muted,
+	TextColor3 = _0xa.Theme.Text,
+	TextSize = 13,
+	Font = Enum.Font.GothamMedium,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = _0x12,
+})
+_0xd(string.char(85,73,80,97,100,100,105,110,103), { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = _0x15 })
+
+local _0x16 = _0xd(string.char(70,114,97,109,101), {
+	Name = string.char(69,109,111,106,105,80,97,110,101,108),
+	Size = UDim2.new(0, 260, 0, 190),
+	Position = UDim2.new(0, 16, 1, -258),
+	BackgroundColor3 = _0xa.Theme.Background,
+	BorderSizePixel = 0,
+	Visible = false,
+	Parent = _0x11,
+})
+_0xd(string.char(85,73,67,111,114,110,101,114), { CornerRadius = UDim.new(0, 8), Parent = _0x16 })
+_0xd(string.char(85,73,83,116,114,111,107,101), { Color = Color3.fromRGB(48, 48, 54), Thickness = 1, Parent = _0x16 })
+
+local _0x17 = _0xd(string.char(83,99,114,111,108,108,105,110,103,70,114,97,109,101), {
+	Size = UDim2.new(1, -12, 1, -12),
+	Position = UDim2.new(0, 6, 0, 6),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 3,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	Parent = _0x16,
+})
+_0xd(string.char(85,73,71,114,105,100,76,97,121,111,117,116), {
+	CellSize = UDim2.new(0, 38, 0, 38),
+	CellPadding = UDim2.new(0, 3, 0, 3),
+	Parent = _0x17,
+})
+
+local _0x18 = {
+	utf8.char(128512),utf8.char(128515),utf8.char(128516),utf8.char(128513),utf8.char(128518),utf8.char(128514),utf8.char(129315),utf8.char(128522),utf8.char(128521),utf8.char(128525),utf8.char(129392),utf8.char(128536),
+	utf8.char(128526),utf8.char(129300),utf8.char(128557),utf8.char(128546),utf8.char(128545),utf8.char(129324),utf8.char(129395),utf8.char(129327),utf8.char(128564),utf8.char(129303),utf8.char(128580),utf8.char(128527),
+	utf8.char(128077),utf8.char(128078),utf8.char(128079),utf8.char(128588),utf8.char(128591),utf8.char(129309),utf8.char(128128),utf8.char(128064),utf8.char(10084,65039),utf8.char(128420),utf8.char(128148),utf8.char(128293),
+	utf8.char(10024),utf8.char(11088),utf8.char(128175),utf8.char(127881),utf8.char(128142),utf8.char(128640),utf8.char(127801),utf8.char(129402),utf8.char(129313),utf8.char(128123),utf8.char(129302),utf8.char(128511),
+}
+
+for _, _e in ipairs(_0x18) do
+	local _b = _0xd(string.char(84,101,120,116,66,117,116,116,111,110), {
+		Size = UDim2.new(0, 38, 0, 38),
+		BackgroundColor3 = _0xa.Theme.Surface,
+		Text = _e,
+		TextSize = 22,
+		Font = Enum.Font.Gotham,
+		Parent = _0x17,
+	})
+	_0xd(string.char(85,73,67,111,114,110,101,114), { CornerRadius = UDim.new(0, 5), Parent = _b })
+	_b.MouseButton1Click:Connect(function()
+		_0x15.Text = _0x15.Text .. _e
+		_0x15:CaptureFocus()
+		_0x16.Visible = false
+	end)
+end
+
+_0x14.MouseButton1Click:Connect(function()
+	_0x16.Visible = not _0x16.Visible
+end)
+
+do
+	local _d, _s, _p
+	_0x13.InputBegan:Connect(function(_i)
+		if _i.UserInputType == Enum.UserInputType.MouseButton1 or _i.UserInputType == Enum.UserInputType.Touch then
+			_d = true
+			_s = _i.Position
+			_p = _0x12.Position
+			_i.Changed:Connect(function()
+				if _i.UserInputState == Enum.UserInputState.End then _d = false end
+			end)
+		end
+	end)
+	_0x5.InputChanged:Connect(function(_i)
+		if _d and (_i.UserInputType == Enum.UserInputType.MouseMovement or _i.UserInputType == Enum.UserInputType.Touch) then
+			local _dl = _i.Position - _s
+			_0x12.Position = UDim2.new(
+				_p.X.Scale, _p.X.Offset + _dl.X,
+				_p.Y.Scale, _p.Y.Offset + _dl.Y
+			)
+		end
+	end)
+end
+
+_0x5.InputBegan:Connect(function(_i, _gp)
+	if not _gp and _i.KeyCode == Enum.KeyCode.Semicolon then
+		task.defer(function()
+			if _0x11.Parent then _0x15:CaptureFocus() end
+		end)
+	end
+end)
+
+local _0x19 = {
+	[string.char(65)] = Color3.fromRGB(255, 100, 100),
+	[string.char(66)] = Color3.fromRGB(100, 180, 255),
+	[string.char(67)] = Color3.fromRGB(100, 220, 150),
+	[string.char(68)] = Color3.fromRGB(220, 150, 255),
+	[string.char(69)] = Color3.fromRGB(255, 180, 80),
+	[string.char(70)] = Color3.fromRGB(100, 220, 220),
+	[string.char(71)] = Color3.fromRGB(255, 130, 190),
+	[string.char(72)] = Color3.fromRGB(190, 190, 100),
+	[string.char(73)] = Color3.fromRGB(255, 150, 100),
+	[string.char(74)] = Color3.fromRGB(150, 150, 255),
+	[string.char(75)] = Color3.fromRGB(100, 200, 255),
+	[string.char(76)] = Color3.fromRGB(150, 255, 150),
+	[string.char(77)] = Color3.fromRGB(255, 150, 200),
+	[string.char(78)] = Color3.fromRGB(200, 150, 255),
+	[string.char(79)] = Color3.fromRGB(255, 220, 100),
+	[string.char(80)] = Color3.fromRGB(100, 255, 220),
+	[string.char(81)] = Color3.fromRGB(255, 120, 120),
+	[string.char(82)] = Color3.fromRGB(120, 180, 255),
+	[string.char(83)] = Color3.fromRGB(180, 255, 120),
+	[string.char(84)] = Color3.fromRGB(220, 120, 255),
+	[string.char(85)] = Color3.fromRGB(255, 180, 120),
+	[string.char(86)] = Color3.fromRGB(120, 255, 180),
+	[string.char(87)] = Color3.fromRGB(180, 180, 255),
+	[string.char(88)] = Color3.fromRGB(255, 120, 180),
+	[string.char(89)] = Color3.fromRGB(180, 220, 100),
+	[string.char(90)] = Color3.fromRGB(100, 220, 255),
+}
+
+local function _0x1a(_u)
+	local _l = string.lower(tostring(_u or string.char()))
+	local _t = _0xa.Tags or {}
+	if _t.Owner and _t.Owner[_l] then
+		return string.char(60,102,111,110,116,32,99,111,108,111,114,61,39,35,70,70,53,53,53,53,39,62,91,79,119,110,101,114,93,60,47,102,111,110,116,62,32)
+	elseif _t.Admin and _t.Admin[_l] then
+		return string.char(60,102,111,110,116,32,99,111,108,111,114,61,39,35,53,53,65,65,70,70,39,62,91,65,100,109,105,110,93,60,47,102,111,110,116,62,32)
+	elseif _t.VIP and _t.VIP[_l] then
+		return string.char(60,102,111,110,116,32,99,111,108,111,114,61,39,35,70,70,68,55,48,48,39,62,91,86,73,80,93,60,47,102,111,110,116,62,32)
+	end
+	return string.char()
+end
+
+local function _0x1b(_u)
+	local _f = string.upper(string.sub(tostring(_u or string.char(85)), 1, 1))
+	return _0x19[_f] or Color3.fromRGB(200, 200, 200)
+end
+
+local function _0x1c(_c)
+	return string.format(
+		string.char(35,37,48,50,88,37,48,50,88,37,48,50,88),
+		math.floor(_c.R * 255),
+		math.floor(_c.G * 255),
+		math.floor(_c.B * 255)
+	)
+end
+
+local function _0x1d(_s)
+	return tostring(_s or string.char())
+		:gsub(string.char(38), string.char(38,97,109,112,59))
+		:gsub(string.char(60), string.char(38,108,116,59))
+		:gsub(string.char(62), string.char(38,103,116,59))
+		:gsub(string.char(34), string.char(38,113,117,111,116,59))
+		:gsub(string.char(39), string.char(38,97,112,111,115,59))
+end
+
+local function _0x1e(_u, _d, _m)
+	_u = tostring(_u or string.char(85,110,107,110,111,119,110))
+	_d = _0x1d(_d or _u)
+	_m = _0x1d(_m or string.char())
+
+	local _nc = _0x1c(_0x1b(_u))
+	local _fm = string.format(
+		string.char(60,102,111,110,116,32,99,111,108,111,114,61,39,37,115,39,62,60,98,62,37,115,60,47,98,62,60,47,102,111,110,116,62,58,32,60,102,111,110,116,32,99,111,108,111,114,61,39,35,70,70,70,70,48,48,39,62,37,115,60,47,102,111,110,116,62),
+		_nc,
+		_d,
+		_m
+	)
+
+	local _tc = _0x3:FindFirstChild(string.char(84,101,120,116,67,104,97,110,110,101,108,115))
+	local _ch = _tc and (_tc:FindFirstChild(string.char(82,66,88,83,121,115,116,101,109)) or _tc:FindFirstChild(string.char(82,66,88,71,101,110,101,114,97,108)))
+
+	if _ch then
+		local _ok, _er = pcall(function()
+			_ch:DisplaySystemMessage(_fm)
+		end)
+		if not _ok then
+			warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,68,105,115,112,108,97,121,32,102,97,105,108,101,100,58), _er)
+		end
+	else
+		local _ok, _er = pcall(function()
+			_0x4:SetCore(string.char(67,104,97,116,77,97,107,101,83,121,115,116,101,109,77,101,115,115,97,103,101), {
+				Text = _d .. string.char(58,32) .. _m,
+				Color = Color3.fromRGB(255, 255, 0),
+				Font = Enum.Font.SourceSans,
+				FontSize = Enum.FontSize.Size18,
+			})
+		end)
+		if not _ok then
+			warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,76,101,103,97,99,121,32,99,104,97,116,32,102,97,105,108,101,100,58), _er)
+		end
+	end
+end
+
+local function _0x1f(_u, _m)
+	local _sp = _0x1:FindFirstChild(tostring(_u or string.char()))
+	local _ch = _sp and _sp.Character
+	if not _ch then return end
+
+	local _ok, _er = pcall(function()
+		if _0x3:FindFirstChild(string.char(84,101,120,116,67,104,97,110,110,101,108,115)) then
+			_0x3:DisplayBubble(_ch, tostring(_m or string.char()))
+		else
+			local _hd = _ch:FindFirstChild(string.char(72,101,97,100))
+			if _hd then
+				_0x6:Chat(_hd, tostring(_m or string.char()), Enum.ChatColor.White)
+			end
+		end
+	end)
+	if not _ok then
+		warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,68,105,115,112,108,97,121,66,117,98,98,108,101,32,102,97,105,108,101,100,58), _er)
+	end
+end
+
+local _0x20
+local _0x21 = false
+local _0x22 = false
+local _0x23 = {}
+
+local function _0x24(_id)
+	if not _id then return false end
+	_id = tostring(_id)
+	if _0x23[_id] then return false end
+	_0x23[_id] = true
+	return true
+end
+
+local function _0x25(_d)
+	if type(_d) ~= string.char(116,97,98,108,101) then return end
+	if type(_d.data) == string.char(116,97,98,108,101) then _d = _d.data end
+	if type(_d.message) == string.char(116,97,98,108,101) then _d = _d.message end
+
+	local _u = _d.username or _d.user or _d.u or _d.name
+	local _m = _d.message or _d.m or _d.text
+	local _dn = _d.displayName or _d.display_name or _d.d or _u
+	if type(_u) ~= string.char(115,116,114,105,110,103) or type(_m) ~= string.char(115,116,114,105,110,103) then return end
+
+	local _id = _d.id or _d.timestamp or _d.t
+	if _id and not _0x24(_id) then return end
+
+	_0x1e(_u, _dn, _m)
+	_0x1f(_u, _m)
+end
+
+local function _0x26(_r)
+	local _ok, _p = pcall(_0x2.JSONDecode, _0x2, tostring(_r))
+	if not _ok or type(_p) ~= string.char(116,97,98,108,101) then return end
+
+	if type(_p.messages) == string.char(116,97,98,108,101) then
+		for _, _i in ipairs(_p.messages) do _0x25(_i) end
+		return
+	end
+
+	if _p.type == string.char(109,101,115,115,97,103,101) or _p.type == string.char(99,104,97,116) or _p.username or _p.user or _p.u then
+		_0x25(_p.data or _p)
+	end
+end
+
+local function _0x27()
+	_0x21 = false
+	local _o = _0x20
+	_0x20 = nil
+	if _o then pcall(function() _o:Close() end) end
+end
+
+local function _0x28()
+	local _w = _0xc()
+	if not _w or type(_w.connect) ~= string.char(102,117,110,99,116,105,111,110) then
+		warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,84,104,105,115,32,101,120,101,99,117,116,111,114,32,100,111,101,115,32,110,111,116,32,101,120,112,111,115,101,32,87,101,98,83,111,99,107,101,116,46,99,111,110,110,101,99,116))
+		return false
+	end
+
+	local _u = _0xa.WebSocketURL
+		.. string.char(63,106,111,98,73,100,61) .. _0x2:UrlEncode(_0xa.Room)
+		.. string.char(38,117,115,101,114,110,97,109,101,61) .. _0x2:UrlEncode(_0x7.Name)
+
+	local _ok, _ns = pcall(function()
+		return _w.connect(_u)
+	end)
+	if not _ok or not _ns then
+		warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,87,101,98,83,111,99,107,101,116,32,99,111,110,110,101,99,116,105,111,110,32,102,97,105,108,101,100,58,32) .. tostring(_ns))
+		return false
+	end
+
+	_0x20 = _ns
+	_0x21 = true
+
+	pcall(function()
+		_ns.OnMessage:Connect(function(_r)
+			if _0x20 == _ns then _0x26(_r) end
+		end)
+	end)
+	pcall(function()
+		_ns.OnClose:Connect(function()
+			if _0x20 == _ns then _0x21 = false end
+		end)
+	end)
+
+	print(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,67,111,110,110,101,99,116,101,100,32,116,111,32,103,108,111,98,97,108,32,99,104,97,116))
+	return true
+end
+
+local function _0x29(_m)
+	if not _0x21 or not _0x20 then
+		warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,78,111,116,32,99,111,110,110,101,99,116,101,100,32,121,101,116,46,32,84,114,121,32,97,103,97,105,110,32,105,110,32,97,32,109,111,109,101,110,116,46))
+		return false
+	end
+
+	_m = tostring(_m or string.char()):gsub(string.char(94,37,115,43), string.char()):gsub(string.char(37,115,43,36), string.char())
+	if _m == string.char() then return false end
+	if #_m > _0xa.MaxMessageLength then
+		_m = string.sub(_m, 1, _0xa.MaxMessageLength)
+	end
+
+	local _pk = _0x2:JSONEncode({
+		type = string.char(115,101,110,100),
+		message = _m,
+	})
+
+	local _ok, _er = pcall(function() _0x20:Send(_pk) end)
+	if not _ok then
+		warn(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,83,101,110,100,32,102,97,105,108,101,100,58,32) .. tostring(_er))
+		_0x27()
+		return false
+	end
+	return true
+end
+
+_0x15.FocusLost:Connect(function(_ep)
+	if not _ep then return end
+	local _m = _0x15.Text
+	_0x15.Text = string.char()
+	_0x29(_m)
+end)
+
+task.spawn(function()
+	while not _0x22 and _0x11.Parent do
+		if not _0x21 then
+			_0x28()
+		end
+		task.wait(_0xa.ReconnectDelay)
+	end
+end)
+
+while true do
+	pcall(function()
+		_0x2:RequestAsync({
+			Url = _0x8,
+			Method = string.char(68,69,76,69,84,69),
+		})
+	end)
+	task.wait(1)
+end
+
+task.spawn(function()
+	while not _0x21 and not _0x22 do
+		task.wait(0.5)
+	end
+
+	if _0x21 and not _0x22 then
+		local _jm = string.format(
+			string.char(37,115,32,40,64,37,115,41,32,106,111,105,110,101,100),
+			_0x7.DisplayName,
+			_0x7.Name
+		)
+		_0x29(_jm)
+	end
+end)
+
+_0x11.Destroying:Connect(function()
+	_0x22 = true
+	_0x27()
+	_G[string.char(78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121)] = nil
+end)
+
+print(string.char(91,78,111,116,104,105,110,103,32,67,104,97,116,93,32,67,104,97,116,45,111,110,108,121,32,99,108,105,101,110,116,32,108,111,97,100,101,100,46,32,80,114,101,115,115,32,59,32,116,111,32,116,121,112,101,46))
