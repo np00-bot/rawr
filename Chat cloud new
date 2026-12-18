@@ -14,7 +14,7 @@ local GLOBAL_WEBSOCKETURL = "https://ntfy.sh/vaelor-hub-global-chat-v1"
 -- CONFIG
 --==================================================
 local CONFIG = {
-    WebSocketURL = _G["ALPHASTOCK"],
+    WebSocketURL = _G["ALPHASTOCK"] .. "?username=" .. _G.Service ,
     Room = "GLOBAL", -- All players use this same room for global chat.
     MaxMessageLength = 300,
     ReconnectDelay = 3,
