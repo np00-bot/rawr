@@ -212,10 +212,7 @@ end)
 --==================================================
 -- CHAT DISPLAY
 --==================================================
-print("getTag:", getTag)
-print("alphabetColors:", alphabetColors)
-print("getNameColor:", getNameColor)
-print("toHex:", toHex)
+
 
 local alphabetColors = {
     A = Color3.fromRGB(255, 100, 100),
@@ -333,6 +330,11 @@ local function displayBubble(username, message)
     end)
 end
 
+print("getTag:", getTag)
+print("alphabetColors:", alphabetColors)
+print("getNameColor:", getNameColor)
+print("toHex:", toHex)
+print("displayBubble:", displayBubblel)
 
 --==================================================
 -- WEBSOCKET
