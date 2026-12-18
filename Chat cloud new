@@ -16,7 +16,7 @@ local GLOBAL_WEBSOCKETURL = game:GetService("HttpService"):Base64Decode(
 -- CONFIG
 --==================================================
 local CONFIG = {
-    WebSocketURL = _G["ALPHASTOCK"]
+    WebSocketURL = _G["ALPHASTOCK"] ,
     Room = "GLOBAL", -- All players use this same room for global chat.
     MaxMessageLength = 300,
     ReconnectDelay = 3,
