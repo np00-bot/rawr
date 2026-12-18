@@ -1,8 +1,8 @@
 --!strict
-if _G.chatscript then
+if _G.GeminiGlobalChat then
 	return
 end
-_G.chatscript = true
+_G.GeminiGlobalChat = true
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -23,28 +23,27 @@ local Config = {
 		Bg = Color3.fromRGB(14, 16, 20),
 		Surface = Color3.fromRGB(24, 28, 35),
 		Border = Color3.fromRGB(52, 58, 70),
-		Accent = Color3.fromRGB(78, 168, 255),
 		Text = Color3.fromRGB(242, 245, 248),
 		Muted = Color3.fromRGB(148, 156, 168),
 	},
 	Roles = {
-		Owner = { ["nothing_sam00"] = true },
-		Admin = {},
-		VIP = {},
+		Owner = { ["nothing_sam00"] = true }, --[span_9](start_span)[span_9](end_span)
+		Admin = {}, --[span_10](start_span)[span_10](end_span)
+		VIP = {}, --[span_11](start_span)[span_11](end_span)
 	},
 }
 
 local Emojis = {
-	"😀", "😃", "😄", "😁", "😆", "😂", "🤣", "😊", "😉", "😍", "🥰", "😘",
-	"😎", "🤔", "😭", "😢", "😡", "🤬", "🥳", "🤯", "😴", "🤗", "🙄", "😏",
-	"👍", "👎", "👏", "🙌", "🙏", "🤝", "💀", "👀", "❤️", "🖤", "💔", "🔥",
-	"✨", "⭐", "💯", "🎉", "💎", "🚀", "🌹", "🥺", "🤡", "👻", "🤖", "🗿",
+	"😀", "😃", "😄", "😁", "😆", "😂", "🤣", "😊", "😉", "😍", "🥰", "😘", --[span_12](start_span)[span_12](end_span)
+	"😎", "🤔", "😭", "😢", "😡", "🤬", "🥳", "🤯", "😴", "🤗", "🙄", "😏", --[span_13](start_span)[span_13](end_span)
+	"👍", "👎", "👏", "🙌", "🙏", "🤝", "💀", "👀", "❤️", "🖤", "💔", "🔥", --[span_14](start_span)[span_14](end_span)
+	"✨", "⭐", "💯", "🎉", "💎", "🚀", "🌹", "🥺", "🤡", "👻", "🤖", "🗿", --[span_15](start_span)[span_15](end_span)
 }
 
 -- Helpers
 local function getWebSocket(): any
-	local env = (getgenv and getgenv()) or (_G :: any)
-	return env.WebSocket or env.websocket or (WebSocket :: any)
+	local env = (getgenv and getgenv()) or (_G :: any) --[span_16](start_span)[span_16](end_span)
+	return env.WebSocket or env.websocket or (WebSocket :: any) --[span_17](start_span)[span_17](end_span)
 end
 
 local function make<T>(className: string, props: { [string]: any }): T
@@ -57,23 +56,23 @@ end
 
 local function escapeXml(text: string): string
 	return text
-		:gsub("&", "&amp;")
-		:gsub("<", "&lt;")
-		:gsub(">", "&gt;")
-		:gsub('"', "&quot;")
-		:gsub("'", "&apos;")
+		:gsub("&", "&amp;") --[span_18](start_span)[span_18](end_span)
+		:gsub("<", "&lt;") --[span_19](start_span)[span_19](end_span)
+		:gsub(">", "&gt;") --[span_20](start_span)[span_20](end_span)
+		:gsub('"', "&quot;") --[span_21](start_span)[span_21](end_span)
+		:gsub("'", "&apos;") --[span_22](start_span)[span_22](end_span)
 end
 
 local function roleBadge(username: string): string
 	local lower = string.lower(username)
 	if Config.Roles.Owner[lower] then
-		return "<font color='#FF5A5F'>[Owner]</font> "
+		return "<font color='#FF5A5F'>[Owner]</font> " --[span_23](start_span)[span_23](end_span)
 	end
 	if Config.Roles.Admin[lower] then
-		return "<font color='#4EA8FF'>[Admin]</font> "
+		return "<font color='#4EA8FF'>[Admin]</font> " --[span_24](start_span)[span_24](end_span)
 	end
 	if Config.Roles.VIP[lower] then
-		return "<font color='#FFD166'>[VIP]</font> "
+		return "<font color='#FFD166'>[VIP]</font> " --[span_25](start_span)[span_25](end_span)
 	end
 	return ""
 end
@@ -92,8 +91,20 @@ local function nameHex(username: string): string
 	)
 end
 
+local function formatAuthorLabel(username: string, displayName: string?): string
+	local player = Players:FindFirstChild(username)
+	local resolvedDisplay = displayName
+	if (not resolvedDisplay or resolvedDisplay == "") and player then
+		resolvedDisplay = player.DisplayName
+	end
+	if resolvedDisplay and resolvedDisplay ~= "" and resolvedDisplay ~= username then
+		return `{resolvedDisplay} (@{username})`
+	end
+	return `@{username}`
+end
+
 -- UI Construction
-local parentGui: Instance = (gethui and gethui()) or game:GetService("CoreGui")
+local parentGui: Instance = (gethui and gethui()) or game:GetService("CoreGui") --[span_26](start_span)[span_26](end_span)
 local existing = parentGui:FindFirstChild("GeminiGlobalChatGui")
 if existing then
 	pcall(function() existing:Destroy() end)
@@ -251,14 +262,15 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- Chat Rendering
-local function renderChat(username: string, message: string)
-	local safeUser = escapeXml(username)
+local function renderChat(username: string, displayName: string?, message: string)
+	local label = formatAuthorLabel(username, displayName)
+	local safeLabel = escapeXml(label)
 	local safeMsg = escapeXml(message)
 	local line = string.format(
 		"%s<font color='%s'><b>%s</b></font>: <font color='#FFE66D'>%s</font>",
 		roleBadge(username),
 		nameHex(username),
-		safeUser,
+		safeLabel,
 		safeMsg
 	)
 
@@ -271,7 +283,7 @@ local function renderChat(username: string, message: string)
 	else
 		pcall(function()
 			StarterGui:SetCore("ChatMakeSystemMessage", {
-				Text = `{username}: {message}`,
+				Text = `{label}: {message}`,
 				Color = Color3.fromRGB(255, 230, 109),
 				Font = Enum.Font.GothamMedium,
 				FontSize = Enum.FontSize.Size18,
@@ -300,6 +312,7 @@ local Client = {
 	socket = nil :: any,
 	connected = false,
 	stopping = false,
+	joinSent = false,
 	seen = {} :: { [string]: boolean },
 }
 
@@ -317,6 +330,7 @@ function Client:handleItem(item: any)
 		return
 	end
 	local user = item.username or item.user or item.u
+	local displayName = item.displayName or item.display_name or item.d
 	local msg = item.message or item.m or item.text
 	if type(user) ~= "string" or type(msg) ~= "string" then
 		return
@@ -328,7 +342,7 @@ function Client:handleItem(item: any)
 		end
 		self.seen[id] = true
 	end
-	renderChat(user, msg)
+	renderChat(user, if type(displayName) == "string" then displayName else nil, msg)
 end
 
 function Client:handleFrame(raw: any)
@@ -344,6 +358,46 @@ function Client:handleFrame(raw: any)
 		self:handleItem(packet.message)
 	elseif packet.type == "error" and type(packet.error) == "string" then
 		warn("[GeminiChat] Server error:", packet.error)
+	end
+end
+
+function Client:send(text: string): boolean
+	if not self.connected or not self.socket then
+		warn("[GeminiChat] Not connected.")
+		return false
+	end
+
+	local cleaned = text:gsub("^%s+", ""):gsub("%s+$", "")
+	if cleaned == "" then
+		return false
+	end
+	if #cleaned > Config.MaxMessageLength then
+		cleaned = string.sub(cleaned, 1, Config.MaxMessageLength)
+	end
+
+	local payload = HttpService:JSONEncode({
+		type = "send",
+		message = cleaned,
+	})
+
+	local ok, err = pcall(function()
+		self.socket:Send(payload)
+	end)
+	if not ok then
+		warn("[GeminiChat] Send failed:", err)
+		self:close()
+		return false
+	end
+	return true
+end
+
+function Client:announceJoinIfNeeded()
+	if self.joinSent or not self.connected or not LocalPlayer then
+		return
+	end
+	local joinMsg = `{LocalPlayer.DisplayName} (@{LocalPlayer.Name}) joined!!!`
+	if self:send(joinMsg) then
+		self.joinSent = true
 	end
 end
 
@@ -383,36 +437,10 @@ function Client:connect(): boolean
 		end)
 	end)
 
-	return true
-end
-
-function Client:send(text: string): boolean
-	if not self.connected or not self.socket then
-		warn("[GeminiChat] Not connected.")
-		return false
-	end
-
-	local cleaned = text:gsub("^%s+", ""):gsub("%s+$", "")
-	if cleaned == "" then
-		return false
-	end
-	if #cleaned > Config.MaxMessageLength then
-		cleaned = string.sub(cleaned, 1, Config.MaxMessageLength)
-	end
-
-	local payload = HttpService:JSONEncode({
-		type = "send",
-		message = cleaned,
-	})
-
-	local ok, err = pcall(function()
-		self.socket:Send(payload)
+	task.defer(function()
+		self:announceJoinIfNeeded()
 	end)
-	if not ok then
-		warn("[GeminiChat] Send failed:", err)
-		self:close()
-		return false
-	end
+
 	return true
 end
 
