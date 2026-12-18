@@ -272,6 +272,8 @@ local function escapeRichText(text)
         :gsub("&", "&amp;")
         :gsub("<", "&lt;")
         :gsub(">", "&gt;")
+        :gsub('"', "&quot;")
+        :gsub("'", "&apos;")
 end
 
 local function displayInRobloxChat(username, displayName, message)
@@ -280,11 +282,9 @@ local function displayInRobloxChat(username, displayName, message)
     message = escapeRichText(message or "")
 
     local nameColor = toHex(getNameColor(username))
-    local tag = getTag(username)
 
     local formatted = string.format(
-        "%s<font color='%s'><b>%s</b></font> <font color='#FFFF00'>%s</font>",
-        tag,
+        "<font color='%s'><b>%s</b></font>: <font color='#FFFF00'>%s</font>",
         nameColor,
         displayName,
         message
@@ -292,26 +292,31 @@ local function displayInRobloxChat(username, displayName, message)
 
     local textChannels = TextChatService:FindFirstChild("TextChannels")
     local channel = textChannels
-        and (textChannels:FindFirstChild("RBXSystem") or textChannels:FindFirstChild("RBXGeneral"))
+        and (
+            textChannels:FindFirstChild("RBXSystem")
+            or textChannels:FindFirstChild("RBXGeneral")
+        )
 
     if channel then
         local ok, err = pcall(function()
             channel:DisplaySystemMessage(formatted)
         end)
+
         if not ok then
-            warn("[Nothing Chat] DisplaySystemMessage failed:", err)
+            warn("[Nothing Chat] Display failed:", err)
         end
     else
         local ok, err = pcall(function()
             StarterGui:SetCore("ChatMakeSystemMessage", {
-                Text = tag:gsub("<[^>]*>", "") .. displayName .. ": " .. message,
+                Text = displayName .. ": " .. message,
                 Color = Color3.fromRGB(255, 255, 0),
                 Font = Enum.Font.SourceSans,
                 FontSize = Enum.FontSize.Size18,
             })
         end)
+
         if not ok then
-            warn("[Nothing Chat] ChatMakeSystemMessage failed:", err)
+            warn("[Nothing Chat] Legacy chat failed:", err)
         end
     end
 end
