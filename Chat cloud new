@@ -91,7 +91,7 @@ local function formatAuthorLabel(username: string, displayName: string?): string
 		resolvedDisplay = player.DisplayName
 	end
 	if resolvedDisplay and resolvedDisplay ~= "" and resolvedDisplay ~= username then
-		return `💬{resolvedDisplay} (@{username})`
+		return `💬{resolvedDisplay} :`
 	end
 	return `💬{username}`
 end
@@ -390,7 +390,7 @@ function Client:announceJoinIfNeeded()
 	if self.joinSent or not self.connected or not LocalPlayer then
 		return
 	end
-	local joinMsg = `{LocalPlayer.DisplayName} (@{LocalPlayer.Name}) joined!!!`
+	local joinMsg = `⭐(@{LocalPlayer.Name}) joined!⭐`
 	if self:send(joinMsg) then
 		self.joinSent = true
 	end
