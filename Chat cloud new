@@ -260,6 +260,17 @@ local function toHex(color)
         math.floor(color.B * 255)
     )
 end
+local function getTag(username)
+    local lower = string.lower(tostring(username or ""))
+    if CONFIG.Tags.Owner[lower] then
+        return "<font color='#FF5555'>[Owner]</font> "
+    elseif CONFIG.Tags.Admin[lower] then
+        return "<font color='#55AAFF'>[Admin]</font> "
+    elseif CONFIG.Tags.VIP[lower] then
+        return "<font color='#FFD700'>[VIP]</font> "
+    end
+    return ""
+end
 
 local function displayInRobloxChat(username, displayName, message)
     username = tostring(username or "Unknown")
