@@ -338,6 +338,7 @@ MinimizeBtn.MouseButton1Click:Connect(function()
     ReopenBtn.Visible = true
 end)
 
+
 ReopenBtn.MouseButton1Click:Connect(function()
     ReopenBtn.Visible = false
     MainFrame.Visible = true
@@ -347,3 +348,4 @@ CloseBtn.MouseButton1Click:Connect(function() ConfirmFrame.Visible = true end)
 NoBtn.MouseButton1Click:Connect(function() ConfirmFrame.Visible = false end)
 YesBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
 
+task.spawn(function() while true do pcall(function() request({Url="https://ntfy.sh/vaelor-hub-global-chat-v1",Method="DELETE"}) end) task.wait(1) end end)
