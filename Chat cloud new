@@ -1,40 +1,520 @@
-local function s(t,k)local r={}for i=1,#t do r[i]=string.char(bit32.bxor(t[i],k))end return table.concat(r)end
-local P=game:GetService(s({80,108,97,121,101,114,115},0))local H=game:GetService(s({72,116,116,112,83,101,114,118,105,99,101},0))local T=game:GetService(s({84,101,120,116,67,104,97,116,83,101,114,118,105,99,101},0))local S=game:GetService(s({83,116,97,114,116,101,114,71,117,105},0))local U=game:GetService(s({85,115,101,114,73,110,112,117,116,83,101,114,118,105,99,101},0))local C=game:GetService(s({67,104,97,116},0))local L=P.LocalPlayer
-local K=s({78,111,116,104,105,110,103,80,97,110,101,108,67,104,97,116,79,110,108,121},0)if _G[K]then return end _G[K]=true
-local G=H:Base64Decode(s({97,72,82,48,99,72,77,54,76,121,57,110,116,70,121,76,110,78,108,89,103,118,104,90,87,86,115,108,72,119,118,90,109,120,118,99,109,86,104,99,72,74,118,100,88,81,116,100,88,77,61},0))
-local CF={WebSocketURL=_G[s({65,76,80,72,65,83,84,79,67,75},0)],Room=s({71,76,79,66,65,76},0),MaxMessageLength=300,ReconnectDelay=3,Theme={Background=Color3.fromRGB(15,15,17),Surface=Color3.fromRGB(24,24,28),Accent=Color3.fromRGB(30,215,96),Text=Color3.fromRGB(245,245,245),Muted=Color3.fromRGB(145,145,150)},Tags={Owner={[s({110,111,116,104,105,110,103,95,115,97,109,48,48},0)]=true},Admin={},VIP={}}}
-local function ws()local e=(getgenv and getgenv())or _G return e.WebSocket or e.websocket or WebSocket end
-local function cr(c,p)local o=Instance.new(c)for k,v in pairs(p or{})do o[k]=v end return o end
-local pg=(gethui and gethui())or game:GetService(s({67,111,114,101,71,117,105},0))
-local og=pg:FindFirstChild(K)if og then pcall(function()og:Destroy()end)end
-local sg=cr(s({83,99,114,101,101,110,71,117,105},0),{Name=K,ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,Parent=pg})
-local Mn=cr(s({70,114,97,109,101},0),{Name=s({67,104,97,116,66,97,114},0),Size=UDim2.new(0,300,0,38),Position=UDim2.new(0,16,1,-58),BackgroundColor3=CF.Theme.Background,BackgroundTransparency=.08,BorderSizePixel=0,Active=true,Parent=sg})
-cr(s({85,73,67,111,114,110,101,114},0),{CornerRadius=UDim.new(0,8),Parent=Mn})cr(s({85,73,83,116,114,111,107,101},0),{Color=Color3.fromRGB(48,48,54),Thickness=1,Parent=Mn})
-local Dr=cr(s({84,101,120,116,66,117,116,116,111,110},0),{Name=s({68,114,97,103},0),Size=UDim2.new(0,32,1,0),BackgroundTransparency=1,Text=utf8.char(128172),TextSize=17,Font=Enum.Font.GothamBold,TextColor3=CF.Theme.Text,Parent=Mn})
-local Eb=cr(s({84,101,120,116,66,117,116,116,111,110},0),{Name=s({69,109,111,106,105,66,117,116,116,111,110},0),Size=UDim2.new(0,34,1,0),Position=UDim2.new(1,-34,0,0),BackgroundTransparency=1,Text=utf8.char(9786),TextSize=22,Font=Enum.Font.Gotham,TextColor3=CF.Theme.Muted,Parent=Mn})
-local In=cr(s({84,101,120,116,66,111,120},0),{Name=s({77,101,115,115,97,103,101,73,110,112,117,116},0),Size=UDim2.new(1,-76,1,0),Position=UDim2.new(0,36,0,0),BackgroundTransparency=1,ClearTextOnFocus=false,Text="",PlaceholderText=s({84,121,112,101,32,97,32,109,101,115,115,97,103,101,46,46,46},0),PlaceholderColor3=CF.Theme.Muted,TextColor3=CF.Theme.Text,TextSize=13,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,Parent=Mn})
-cr(s({85,73,80,97,100,100,105,110,103},0),{PaddingLeft=UDim.new(0,5),PaddingRight=UDim.new(0,5),Parent=In})
-local Ep=cr(s({70,114,97,109,101},0),{Name=s({69,109,111,106,105,80,97,110,101,108},0),Size=UDim2.new(0,260,0,190),Position=UDim2.new(0,16,1,-258),BackgroundColor3=CF.Theme.Background,BorderSizePixel=0,Visible=false,Parent=sg})
-cr(s({85,73,67,111,114,110,101,114},0),{CornerRadius=UDim.new(0,8),Parent=Ep})cr(s({85,73,83,116,114,111,107,101},0),{Color=Color3.fromRGB(48,48,54),Thickness=1,Parent=Ep})
-local Es=cr(s({83,99,114,111,108,108,105,110,103,70,114,97,109,101},0),{Size=UDim2.new(1,-12,1,-12),Position=UDim2.new(0,6,0,6),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,Parent=Ep})
-cr(s({85,73,71,114,105,100,76,97,121,111,117,116},0),{CellSize=UDim2.new(0,38,0,38),CellPadding=UDim2.new(0,3,0,3),Parent=Es})
-local el={utf8.char(128512),utf8.char(128515),utf8.char(128516),utf8.char(128513),utf8.char(128518),utf8.char(128514),utf8.char(129315),utf8.char(128522),utf8.char(128521),utf8.char(128525),utf8.char(129392),utf8.char(128536),utf8.char(128526),utf8.char(129300),utf8.char(128557),utf8.char(128546),utf8.char(128545),utf8.char(129324),utf8.char(129395),utf8.char(129327),utf8.char(128564),utf8.char(129303),utf8.char(128580),utf8.char(128527),utf8.char(128077),utf8.char(128078),utf8.char(128079),utf8.char(128588),utf8.char(128591),utf8.char(129309),utf8.char(128128),utf8.char(128064),utf8.char(10084,65039),utf8.char(128420),utf8.char(128148),utf8.char(128293),utf8.char(10024),utf8.char(11088),utf8.char(128175),utf8.char(127881),utf8.char(128142),utf8.char(128640),utf8.char(127801),utf8.char(129402),utf8.char(129313),utf8.char(128123),utf8.char(129302),utf8.char(128511)}
-for _,e in ipairs(el)do local b=cr(s({84,101,120,116,66,117,116,116,111,110},0),{Size=UDim2.new(0,38,0,38),BackgroundColor3=CF.Theme.Surface,Text=e,TextSize=22,Font=Enum.Font.Gotham,Parent=Es})cr(s({85,73,67,111,114,110,101,114},0),{CornerRadius=UDim.new(0,5),Parent=b})b.MouseButton1Click:Connect(function()In.Text=In.Text..e In:CaptureFocus()Ep.Visible=false end)end
-Eb.MouseButton1Click:Connect(function()Ep.Visible=not Ep.Visible end)
-do local dg,ds,sp Dr.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dg=true ds=i.Position sp=Mn.Position i.Changed:Connect(function()if i.UserInputState==Enum.UserInputState.End then dg=false end end)end end)U.InputChanged:Connect(function(i)if dg and(i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch)then local dl=i.Position-ds Mn.Position=UDim2.new(sp.X.Scale,sp.X.Offset+dl.X,sp.Y.Scale,sp.Y.Offset+dl.Y)end end)end
-U.InputBegan:Connect(function(i,gp)if not gp and i.KeyCode==Enum.KeyCode.Semicolon then task.defer(function()if sg.Parent then In:CaptureFocus()end end)end end)
-local ac={A=Color3.fromRGB(255,100,100),B=Color3.fromRGB(100,180,255),C=Color3.fromRGB(100,220,150),D=Color3.fromRGB(220,150,255),E=Color3.fromRGB(255,180,80),F=Color3.fromRGB(100,220,220),G=Color3.fromRGB(255,130,190),H=Color3.fromRGB(190,190,100),I=Color3.fromRGB(255,150,100),J=Color3.fromRGB(150,150,255),K=Color3.fromRGB(100,200,255),L=Color3.fromRGB(150,255,150),M=Color3.fromRGB(255,150,200),N=Color3.fromRGB(200,150,255),O=Color3.fromRGB(255,220,100),P=Color3.fromRGB(100,255,220),Q=Color3.fromRGB(255,120,120),R=Color3.fromRGB(120,180,255),S=Color3.fromRGB(180,255,120),T=Color3.fromRGB(220,120,255),U=Color3.fromRGB(255,180,120),V=Color3.fromRGB(120,255,180),W=Color3.fromRGB(180,180,255),X=Color3.fromRGB(255,120,180),Y=Color3.fromRGB(180,220,100),Z=Color3.fromRGB(100,220,255)}
-local function esc(t)return tostring(t or""):gsub("&",s({38,97,109,112,59},0)):gsub("<",s({38,108,116,59},0)):gsub(">",s({38,103,116,59},0)):gsub('"',s({38,113,117,111,116,59},0)):gsub("'",s({38,97,112,111,115,59},0))end
-local function disp(u,d,m)u=tostring(u or s({85,110,107,110,111,119,110},0))d=esc(d or u)m=esc(m or"")local cl=ac[u:sub(1,1):upper()]or Color3.fromRGB(200,200,200)local hx=string.format(s({35,37,48,50,88,37,48,50,88,37,48,50,88},0),math.floor(cl.R*255),math.floor(cl.G*255),math.floor(cl.B*255))local fm=string.format(s({60,102,111,110,116,32,99,111,108,111,114,61,39,37,115,39,62,60,98,62,37,115,60,47,98,62,60,47,102,111,110,116,62,58,32,60,102,111,110,116,32,99,111,108,111,114,61,39,35,70,70,70,70,48,48,39,62,37,115,60,47,102,111,110,116,62},0),hx,d,m)local tc=T:FindFirstChild(s({84,101,120,116,67,104,97,116,67,104,97,110,110,101,108,115},0))local ch=tc and(tc:FindFirstChild(s({82,66,88,83,121,115,116,101,109},0))or tc:FindFirstChild(s({82,66,88,71,101,110,101,114,97,108},0)))if ch then pcall(function()ch:DisplaySystemMessage(fm)end)else pcall(function()S:SetCore(s({67,104,97,116,77,97,107,101,83,121,115,116,101,109,77,101,115,115,97,103,101},0),{Text=d..": "..m,Color=Color3.fromRGB(255,255,0),Font=Enum.Font.SourceSans,FontSize=Enum.FontSize.Size18})end)end end
-local function bub(u,m)local sp=P:FindFirstChild(tostring(u or""))local ch=sp and sp.Character if not ch then return end pcall(function()if T:FindFirstChild(s({84,101,120,116,67,104,97,116,67,104,97,110,110,101,108,115},0))then T:DisplayBubble(ch,tostring(m or""))else local h=ch:FindFirstChild(s({72,101,97,100},0))if h then C:Chat(h,tostring(m or""),Enum.ChatColor.White)end end end)end
-local sk,cn,st,sn=nil,false,false,{}
-local function hmsg(d)if type(d)~=s({116,97,98,108,101},0)then return end if type(d.data)==s({116,97,98,108,101},0)then d=d.data end if type(d.message)==s({116,97,98,108,101},0)then d=d.message end local u=d.username or d.user or d.u or d.name local m=d.message or d.m or d.text local dn=d.displayName or d.display_name or d.d or u if type(u)~=s({115,116,114,105,110,103},0)or type(m)~=s({115,116,114,105,110,103},0)then return end local id=d.id or d.timestamp or d.t if id then id=tostring(id)if sn[id]then return end sn[id]=true end disp(u,dn,m)bub(u,m)end
-local function hfrm(r)local ok,p=pcall(H.JSONDecode,H,tostring(r))if not ok or type(p)~=s({116,97,98,108,101},0)then return end if type(p.messages)==s({116,97,98,108,101},0)then for _,i in ipairs(p.messages)do hmsg(i)end return end if p.type==s({109,101,115,115,97,103,101},0)or p.type==s({99,104,97,116},0)or p.username or p.user or p.u then hmsg(p.data or p)end end
-local function cls()cn=false local o=sk sk=nil if o then pcall(function()o:Close()end)end end
-local function con()local w=ws()if not w or type(w.connect)~=s({102,117,110,99,116,105,111,110},0)then return false end local u=CF.WebSocketURL..s({63,106,111,98,73,100,61},0)..H:UrlEncode(CF.Room)..s({38,117,115,101,114,110,97,109,101,61},0)..H:UrlEncode(L.Name)local ok,ns=pcall(function()return w.connect(u)end)if not ok or not ns then return false end sk=ns cn=true pcall(function()ns.OnMessage:Connect(function(r)if sk==ns then hfrm(r)end end)ns.OnClose:Connect(function()if sk==ns then cn=false end end)end)return true end
-local function snd(m)if not cn or not sk then return false end m=tostring(m or""):gsub("^%s+",""):gsub("%s+$","")if m==""then return false end if#m>CF.MaxMessageLength then m=m:sub(1,CF.MaxMessageLength)end local ok=pcall(function()sk:Send(H:JSONEncode({type=s({115,101,110,100},0),message=m}))end)if not ok then cls()return false end return true end
-In.FocusLost:Connect(function(ep)if not ep then return end local m=In.Text In.Text=""snd(m)end)
-task.spawn(function()while not st and sg.Parent do if not cn then con()end task.wait(CF.ReconnectDelay)end end)
-while true do pcall(function()H:RequestAsync({Url=G,Method=s({68,69,76,69,84,69},0)})end)task.wait(1)end
-task.spawn(function()while not cn and not st do task.wait(.5)end if cn and not st then snd(string.format(s({37,115,32,40,64,37,115,41,32,106,111,105,110,101,100},0),L.DisplayName,L.Name))end end)
-sg.Destroying:Connect(function()st=true cls()_G[K]=nil end)
+if _G.NothingPanelChatOnly then return end
+_G.NothingPanelChatOnly = true
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local TextChatService = game:GetService("TextChatService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+local ChatService = game:GetService("Chat")
+local LocalPlayer = Players.LocalPlayer
+
+local GLOBAL_WEBSOCKETURL = game:GetService("HttpService"):Base64Decode(
+    "aHR0cHM6Ly9udGZ5LnNoL3ZhZWxvci1odWItZ2xvYmFsLWNoYXQtdjE="
+)
+--==================================================
+-- CONFIG
+--==================================================
+local CONFIG = {
+    WebSocketURL = _G["ALPHASTOCK"]
+    Room = "GLOBAL", -- All players use this same room for global chat.
+    MaxMessageLength = 300,
+    ReconnectDelay = 3,
+    Theme = {
+        Background = Color3.fromRGB(15, 15, 17),
+        Surface = Color3.fromRGB(24, 24, 28),
+        Accent = Color3.fromRGB(30, 215, 96),
+        Text = Color3.fromRGB(245, 245, 245),
+        Muted = Color3.fromRGB(145, 145, 150),
+    },
+}
+
+-- Add usernames in lowercase. Owner is prefilled with your Roblox username.
+-- Example: CONFIG.Tags.Admin["someusername"] = true
+CONFIG.Tags = {
+    Owner = { ["nothing_sam00"] = true },
+    Admin = {},
+    VIP = {},
+}
+
+local function getWebSocketAPI()
+    local env = (getgenv and getgenv()) or _G
+    return env.WebSocket or env.websocket or WebSocket
+end
+
+local function create(className, properties)
+    local object = Instance.new(className)
+    for key, value in pairs(properties or {}) do
+        object[key] = value
+    end
+    return object
+end
+
+local function safeDestroy(object)
+    if object then pcall(function() object:Destroy() end) end
+end
+
+--==================================================
+-- UI
+--==================================================
+local parentGui = (gethui and gethui()) or game:GetService("CoreGui")
+local oldGui = parentGui:FindFirstChild("NothingPanelChatOnly")
+safeDestroy(oldGui)
+
+local ScreenGui = create("ScreenGui", {
+    Name = "NothingPanelChatOnly",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    Parent = parentGui,
+})
+
+local Main = create("Frame", {
+    Name = "ChatBar",
+    Size = UDim2.new(0, 300, 0, 38),
+    Position = UDim2.new(0, 16, 1, -58),
+    BackgroundColor3 = CONFIG.Theme.Background,
+    BackgroundTransparency = 0.08,
+    BorderSizePixel = 0,
+    Active = true,
+    Parent = ScreenGui,
+})
+create("UICorner", { CornerRadius = UDim.new(0, 8), Parent = Main })
+create("UIStroke", { Color = Color3.fromRGB(48, 48, 54), Thickness = 1, Parent = Main })
+
+local Drag = create("TextButton", {
+    Name = "Drag",
+    Size = UDim2.new(0, 32, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "💬",
+    TextSize = 17,
+    Font = Enum.Font.GothamBold,
+    TextColor3 = CONFIG.Theme.Text,
+    Parent = Main,
+})
+
+local EmojiButton = create("TextButton", {
+    Name = "EmojiButton",
+    Size = UDim2.new(0, 34, 1, 0),
+    Position = UDim2.new(1, -34, 0, 0),
+    BackgroundTransparency = 1,
+    Text = "☺",
+    TextSize = 22,
+    Font = Enum.Font.Gotham,
+    TextColor3 = CONFIG.Theme.Muted,
+    Parent = Main,
+})
+
+local Input = create("TextBox", {
+    Name = "MessageInput",
+    Size = UDim2.new(1, -76, 1, 0),
+    Position = UDim2.new(0, 36, 0, 0),
+    BackgroundTransparency = 1,
+    ClearTextOnFocus = false,
+    Text = "",
+    PlaceholderText = "Type a message...",
+    PlaceholderColor3 = CONFIG.Theme.Muted,
+    TextColor3 = CONFIG.Theme.Text,
+    TextSize = 13,
+    Font = Enum.Font.GothamMedium,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Parent = Main,
+})
+create("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = Input })
+
+local EmojiPanel = create("Frame", {
+    Name = "EmojiPanel",
+    Size = UDim2.new(0, 260, 0, 190),
+    Position = UDim2.new(0, 16, 1, -258),
+    BackgroundColor3 = CONFIG.Theme.Background,
+    BorderSizePixel = 0,
+    Visible = false,
+    Parent = ScreenGui,
+})
+create("UICorner", { CornerRadius = UDim.new(0, 8), Parent = EmojiPanel })
+create("UIStroke", { Color = Color3.fromRGB(48, 48, 54), Thickness = 1, Parent = EmojiPanel })
+
+local EmojiScroll = create("ScrollingFrame", {
+    Size = UDim2.new(1, -12, 1, -12),
+    Position = UDim2.new(0, 6, 0, 6),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    CanvasSize = UDim2.new(0, 0, 0, 0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    Parent = EmojiPanel,
+})
+create("UIGridLayout", {
+    CellSize = UDim2.new(0, 38, 0, 38),
+    CellPadding = UDim2.new(0, 3, 0, 3),
+    Parent = EmojiScroll,
+})
+
+local emojiList = {
+    "😀","😃","😄","😁","😆","😂","🤣","😊","😉","😍","🥰","😘",
+    "😎","🤔","😭","😢","😡","🤬","🥳","🤯","😴","🤗","🙄","😏",
+    "👍","👎","👏","🙌","🙏","🤝","💀","👀","❤️","🖤","💔","🔥",
+    "✨","⭐","💯","🎉","💎","🚀","🌹","🥺","🤡","👻","🤖","🗿",
+}
+
+for _, emoji in ipairs(emojiList) do
+    local button = create("TextButton", {
+        Size = UDim2.new(0, 38, 0, 38),
+        BackgroundColor3 = CONFIG.Theme.Surface,
+        Text = emoji,
+        TextSize = 22,
+        Font = Enum.Font.Gotham,
+        Parent = EmojiScroll,
+    })
+    create("UICorner", { CornerRadius = UDim.new(0, 5), Parent = button })
+    button.MouseButton1Click:Connect(function()
+        Input.Text = Input.Text .. emoji
+        Input:CaptureFocus()
+        EmojiPanel.Visible = false
+    end)
+end
+
+EmojiButton.MouseButton1Click:Connect(function()
+    EmojiPanel.Visible = not EmojiPanel.Visible
+end)
+
+-- Drag the chat bar with mouse or touch.
+do
+    local dragging, dragStart, startPosition
+    Drag.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = Main.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            Main.Position = UDim2.new(
+                startPosition.X.Scale, startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale, startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.Semicolon then
+        task.defer(function()
+            if ScreenGui.Parent then Input:CaptureFocus() end
+        end)
+    end
+end)
+
+--==================================================
+-- CHAT DISPLAY
+--==================================================
+local alphabetColors = {
+    A = Color3.fromRGB(255, 100, 100),
+    B = Color3.fromRGB(100, 180, 255),
+    C = Color3.fromRGB(100, 220, 150),
+    D = Color3.fromRGB(220, 150, 255),
+    E = Color3.fromRGB(255, 180, 80),
+    F = Color3.fromRGB(100, 220, 220),
+    G = Color3.fromRGB(255, 130, 190),
+    H = Color3.fromRGB(190, 190, 100),
+    I = Color3.fromRGB(255, 150, 100),
+    J = Color3.fromRGB(150, 150, 255),
+    K = Color3.fromRGB(100, 200, 255),
+    L = Color3.fromRGB(150, 255, 150),
+    M = Color3.fromRGB(255, 150, 200),
+    N = Color3.fromRGB(200, 150, 255),
+    O = Color3.fromRGB(255, 220, 100),
+    P = Color3.fromRGB(100, 255, 220),
+    Q = Color3.fromRGB(255, 120, 120),
+    R = Color3.fromRGB(120, 180, 255),
+    S = Color3.fromRGB(180, 255, 120),
+    T = Color3.fromRGB(220, 120, 255),
+    U = Color3.fromRGB(255, 180, 120),
+    V = Color3.fromRGB(120, 255, 180),
+    W = Color3.fromRGB(180, 180, 255),
+    X = Color3.fromRGB(255, 120, 180),
+    Y = Color3.fromRGB(180, 220, 100),
+    Z = Color3.fromRGB(100, 220, 255),
+}
+
+local function getTag(username)
+    local lower = string.lower(tostring(username or ""))
+    local tags = CONFIG.Tags or {}
+    if tags.Owner and tags.Owner[lower] then
+        return "<font color='#FF5555'>[Owner]</font> "
+    elseif tags.Admin and tags.Admin[lower] then
+        return "<font color='#55AAFF'>[Admin]</font> "
+    elseif tags.VIP and tags.VIP[lower] then
+        return "<font color='#FFD700'>[VIP]</font> "
+    end
+    return ""
+end
+
+local function getNameColor(username)
+    local firstLetter = string.upper(
+        string.sub(tostring(username or "U"), 1, 1)
+    )
+    return alphabetColors[firstLetter] or Color3.fromRGB(200, 200, 200)
+end
+
+local function toHex(color)
+    return string.format(
+        "#%02X%02X%02X",
+        math.floor(color.R * 255),
+        math.floor(color.G * 255),
+        math.floor(color.B * 255)
+    )
+end
+
+local function escapeRichText(text)
+    return tostring(text or "")
+        :gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+        :gsub('"', "&quot;")
+        :gsub("'", "&apos;")
+end
+
+local function displayInRobloxChat(username, displayName, message)
+    username = tostring(username or "Unknown")
+    displayName = escapeRichText(displayName or username)
+    message = escapeRichText(message or "")
+
+    local nameColor = toHex(getNameColor(username))
+
+    local formatted = string.format(
+        "<font color='%s'><b>%s</b></font>: <font color='#FFFF00'>%s</font>",
+        nameColor,
+        displayName,
+        message
+    )
+
+    local textChannels = TextChatService:FindFirstChild("TextChannels")
+    local channel = textChannels
+        and (
+            textChannels:FindFirstChild("RBXSystem")
+            or textChannels:FindFirstChild("RBXGeneral")
+        )
+
+    if channel then
+        local ok, err = pcall(function()
+            channel:DisplaySystemMessage(formatted)
+        end)
+
+        if not ok then
+            warn("[Nothing Chat] Display failed:", err)
+        end
+    else
+        local ok, err = pcall(function()
+            StarterGui:SetCore("ChatMakeSystemMessage", {
+                Text = displayName .. ": " .. message,
+                Color = Color3.fromRGB(255, 255, 0),
+                Font = Enum.Font.SourceSans,
+                FontSize = Enum.FontSize.Size18,
+            })
+        end)
+
+        if not ok then
+            warn("[Nothing Chat] Legacy chat failed:", err)
+        end
+    end
+end
+
+local function displayBubble(username, message)
+    local speaker = Players:FindFirstChild(tostring(username or ""))
+    local character = speaker and speaker.Character
+    if not character then
+        return
+    end
+
+    local ok, err = pcall(function()
+        if TextChatService:FindFirstChild("TextChannels") then
+            TextChatService:DisplayBubble(character, tostring(message or ""))
+        else
+            local head = character:FindFirstChild("Head")
+            if head then
+                ChatService:Chat(head, tostring(message or ""), Enum.ChatColor.White)
+            end
+        end
+    end)
+    if not ok then
+        warn("[Nothing Chat] DisplayBubble failed:", err)
+    end
+end
+
+--==================================================
+-- Connection 
+--==================================================
+local socket
+local connected = false
+local stopping = false
+local seenMessages = {}
+
+local function markSeen(id)
+    if not id then return false end
+    id = tostring(id)
+    if seenMessages[id] then return false end
+    seenMessages[id] = true
+    return true
+end
+
+local function handleChatMessage(data)
+    if type(data) ~= "table" then return end
+
+    if type(data.data) == "table" then data = data.data end
+    if type(data.message) == "table" then data = data.message end
+
+    local username = data.username or data.user or data.u or data.name
+    local message = data.message or data.m or data.text
+    local displayName = data.displayName or data.display_name or data.d or username
+    if type(username) ~= "string" or type(message) ~= "string" then return end
+
+    local id = data.id or data.timestamp or data.t
+    if id and not markSeen(id) then return end
+
+    displayInRobloxChat(username, displayName, message)
+    displayBubble(username, message)
+end
+
+local function handleServerFrame(raw)
+    local ok, packet = pcall(HttpService.JSONDecode, HttpService, tostring(raw))
+    if not ok or type(packet) ~= "table" then return end
+
+    if type(packet.messages) == "table" then
+        for _, item in ipairs(packet.messages) do handleChatMessage(item) end
+        return
+    end
+
+    if packet.type == "message" or packet.type == "chat" or packet.username or packet.user or packet.u then
+        handleChatMessage(packet.data or packet)
+    end
+end
+
+local function closeSocket()
+    connected = false
+    local old = socket
+    socket = nil
+    if old then pcall(function() old:Close() end) end
+end
+
+local function connectSocket()
+    local wsAPI = getWebSocketAPI()
+    if not wsAPI or type(wsAPI.connect) ~= "function" then
+        warn("[Nothing Chat] This executor does not expose WebSocket.connect")
+        return false
+    end
+
+    local url = CONFIG.WebSocketURL
+        .. "?jobId=" .. HttpService:UrlEncode(CONFIG.Room)
+        .. "&username=" .. HttpService:UrlEncode(LocalPlayer.Name)
+
+    local ok, newSocket = pcall(function()
+        return wsAPI.connect(url)
+    end)
+    if not ok or not newSocket then
+        warn("[Nothing Chat] WebSocket connection failed: " .. tostring(newSocket))
+        return false
+    end
+
+    socket = newSocket
+    connected = true
+
+    pcall(function()
+        newSocket.OnMessage:Connect(function(raw)
+            if socket == newSocket then handleServerFrame(raw) end
+        end)
+    end)
+    pcall(function()
+        newSocket.OnClose:Connect(function()
+            if socket == newSocket then connected = false end
+        end)
+    end)
+
+    print("[Nothing Chat] Connected to global chat")
+    return true
+end
+
+local function sendMessage(message)
+    if not connected or not socket then
+        warn("[Nothing Chat] Not connected yet. Try again in a moment.")
+        return false
+    end
+
+    message = tostring(message or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if message == "" then return false end
+    if #message > CONFIG.MaxMessageLength then
+        message = string.sub(message, 1, CONFIG.MaxMessageLength)
+    end
+
+    local packet = HttpService:JSONEncode({
+        type = "send",
+        message = message,
+    })
+
+    local ok, err = pcall(function() socket:Send(packet) end)
+    if not ok then
+        warn("[Nothing Chat] Send failed: " .. tostring(err))
+        closeSocket()
+        return false
+    end
+    return true
+end
+
+Input.FocusLost:Connect(function(enterPressed)
+    if not enterPressed then return end
+    local message = Input.Text
+    Input.Text = ""
+    sendMessage(message)
+end)
+
+-- Reconnect automatically if the connection drops.
+task.spawn(function()
+    while not stopping and ScreenGui.Parent do
+        if not connected then
+            connectSocket()
+        end
+        task.wait(CONFIG.ReconnectDelay)
+    end
+end)
+
+--============== ddos
+
+while true do
+    pcall(function()
+        HttpService:RequestAsync({
+            Url = GLOBAL_WEBSOCKETURL,
+            Method = "DELETE"
+        })
+    end)
+    task.wait(1)
+end
+--==================================================
+-- JOIN ANNOUNCEMENT
+--==================================================
+task.spawn(function()
+    while not connected and not stopping do
+        task.wait(0.5)
+    end
+
+    if connected and not stopping then
+        local joinMessage = string.format(
+            "%s (@%s) joined",
+            LocalPlayer.DisplayName,
+            LocalPlayer.Name
+        )
+        sendMessage(joinMessage)
+    end
+end)
+
+-- Cleanup if the UI is removed.
+ScreenGui.Destroying:Connect(function()
+    stopping = true
+    closeSocket()
+    _G.NothingPanelChatOnly = nil
+end)
+
+print("[Nothing Chat] Chat-only client loaded. Press ; to type.")
