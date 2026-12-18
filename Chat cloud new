@@ -410,8 +410,8 @@ local function connectSocket()
     end
 
     local url = CONFIG.UserPlayer
-        .. "?jobId=" .. HttpService:UrlEncode(CONFIG.Room)
-        .. "&username=" .. _G.Service
+    .. "?username="
+    .. HttpService:UrlEncode(_G.Service)
 
     local ok, newSocket = pcall(function()
         return wsAPI.connect(url)
