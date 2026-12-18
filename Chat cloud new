@@ -98,9 +98,9 @@ local function formatAuthorLabel(username: string, displayName: string?): string
 		resolvedDisplay = player.DisplayName
 	end
 	if resolvedDisplay and resolvedDisplay ~= "" and resolvedDisplay ~= username then
-		return `{resolvedDisplay} (@{username})`
+		return `⭐{resolvedDisplay} (@{username})`
 	end
-	return `@{username}`
+	return `⭐{username}`
 end
 
 -- UI Construction
@@ -377,6 +377,7 @@ function Client:send(text: string): boolean
 
 	local payload = HttpService:JSONEncode({
 		type = "send",
+		displayName = if LocalPlayer then LocalPlayer.DisplayName else nil,
 		message = cleaned,
 	})
 
@@ -390,6 +391,7 @@ function Client:send(text: string): boolean
 	end
 	return true
 end
+
 
 function Client:announceJoinIfNeeded()
 	if self.joinSent or not self.connected or not LocalPlayer then
