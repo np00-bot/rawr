@@ -9,10 +9,9 @@ local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
 local LocalPlayer = Players.LocalPlayer
 
-
---========================URL
-local SERVERVC = "https://ntfy.sh/vaelor-hub-global-chat-v1"
-
+local vcc = game:GetService("HttpService"):Base64Decode(
+    "aHR0cHM6Ly9udGZ5LnNoL3ZhZWxvci1odWItZ2xvYmFsLWNoYXQtdjE="
+)
 --==================================================
 -- CONFIG
 --==================================================
@@ -488,7 +487,7 @@ while true do
     pcall(function()
         HttpService:RequestAsync({
             Url = SERVERVC,
-            Method = "DELETE"
+            Method = "vcc"
         })
     end)
     task.wait(1)
