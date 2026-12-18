@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
 local LocalPlayer = Players.LocalPlayer
 
-local GLOBAL_WEBSOCKETURL = https://ntfy.sh/vaelor-hub-global-chat-v1
+local GLOBAL_WEBSOCKETURL = "https://ntfy.sh/vaelor-hub-global-chat-v1"
 --==================================================
 -- CONFIG
 --==================================================
