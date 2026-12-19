@@ -30,7 +30,7 @@ StarterGui:SetCore("SendNotification", {
 })
 
 -------------------------------------------------------------------------------
--- UI Construction (Scale Only)
+-- UI Construction (Scale On
 -------------------------------------------------------------------------------
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "NothingHoverBoardGUI"
