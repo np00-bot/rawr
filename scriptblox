@@ -9,7 +9,7 @@ pcall(function()
 end)
 
 pcall(function()
-loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Starting%20auto%20cmnds'))()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Bindable%20connection'))()
 end)
 
 pcall(function()
