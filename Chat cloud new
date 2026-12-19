@@ -120,17 +120,10 @@ local function getDisplayNameColor(displayName: any): Color3
 	if type(displayName) ~= "string" or displayName == "" then
 		return Settings.colors.ink
 	end
-	local firstChar = (type(strMatch) == "function") and strMatch(displayName, "[A-Za-z]") or nil
-	if firstChar then
-		local upper = (type(strUpper) == "function") and strUpper(firstChar) or firstChar
-		local mapped = LETTER_COLORS[upper]
-		if mapped then
-			return mapped
-		end
-	end
-	return Settings.colors.ink
-end
 
+	local firstChar = displayName:sub(1, 1):upper()
+	return LETTER_COLORS[firstChar] or Settings.colors.ink
+end
 
 local function getTargetTextChannel(): TextChannel?
 	local channelsFolder = TextChatService:FindFirstChild("TextChannels")
@@ -176,7 +169,7 @@ local function displayInRobloxChat(displayName: string, messageText: string)
 		StarterGui:SetCore("ChatMakeSystemMessage", {
 			Text = string.format("💬 %s : %s", displayName, messageText),
 			Color = Settings.colors.messageYellow,
-			Font = Enum.Font.GothamBlack,,
+			Font = Enum.Font.GothamBlack,
 			TextSize = 17,
 		})
 	end)
@@ -286,7 +279,7 @@ local function handleIncomingPacket(raw: any)
 	elseif data.type == "message" and type(data.message) == "table" then
 		renderChatPayload(data.message)
 	elseif data.type == "remote" then
-		-
+		
 	elseif data.type == "error" then
 		warn("[GlobalChat] Server error:", tostring(data.error))
 	end
