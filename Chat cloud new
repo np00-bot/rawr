@@ -186,8 +186,8 @@ local Gui = make("ScreenGui", {
 
 local Bar = make("Frame", {
 	Name = "Bar",
-	Size = UDim2.fromOffset(316, 40),
-	Position = UDim2.new(0, 16, 1, -60),
+	Size = UDim2.fromOffset(250, 30),
+	Position = UDim2.new(0, 10, 1, -20),
 	BackgroundColor3 = Config.Palette.Bg,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -199,10 +199,10 @@ make("UIStroke", { Color = Config.Palette.Border, Thickness = 1, Parent = Bar })
 
 local DragHandle = make("TextButton", {
 	Name = "Drag",
-	Size = UDim2.new(0, 34, 1, 0),
+	Size = UDim2.new(0, 25, 1, 0),
 	BackgroundTransparency = 1,
 	Text = "💬",
-	TextSize = 17,
+	TextSize = 13,
 	Font = Enum.Font.GothamBold,
 	TextColor3 = Config.Palette.Text,
 	Parent = Bar,
@@ -218,7 +218,7 @@ local Input = make("TextBox", {
 	PlaceholderText = "Global chat (; to focus)...",
 	PlaceholderColor3 = Config.Palette.Muted,
 	TextColor3 = Config.Palette.Text,
-	TextSize = 13,
+	TextSize = 14,
 	Font = Enum.Font.GothamMedium,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = Bar,
@@ -226,10 +226,10 @@ local Input = make("TextBox", {
 
 local EmojiToggle = make("TextButton", {
 	Name = "EmojiToggle",
-	Size = UDim2.new(0, 34, 1, 0),
+	Size = UDim2.new(0, 30, 1, 0),
 	Position = UDim2.new(1, -34, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "☺",
+	Text = "😝",
 	TextSize = 20,
 	Font = Enum.Font.Gotham,
 	TextColor3 = Config.Palette.Muted,
@@ -470,29 +470,7 @@ function Client:send(text: string): boolean
 	return true
 end
 
-function Client:sendRemote(eventName: string, args: { any }?): boolean
-	if not self.connected or not self.socket then
-		warn("[GeminiChat] Not connected.")
-		return false
-	end
 
-	local payload = HttpService:JSONEncode({
-		type = "remote",
-		event = eventName,
-		args = args or {},
-		displayName = if LocalPlayer then LocalPlayer.DisplayName else nil,
-	})
-
-	local ok, err = pcall(function()
-		self.socket:Send(payload)
-	end)
-	if not ok then
-		warn("[GeminiChat] Remote send failed:", err)
-		self:close()
-		return false
-	end
-	return true
-end
 
 function Client:announceJoinIfNeeded()
 	if self.joinSent or not self.connected or not LocalPlayer then
