@@ -15,14 +15,14 @@ if not LocalPlayer then
 end
 
 local WS_URL: string = (type(_G.s) == "string" and _G.s ~= "" and _G.s)
-	or "wss://server1.vpacc1122.workers.dev/ws"
+	
 
 local HTTP_BASE_URL: string = WS_URL
 	:gsub("^wss://", "https://")
 	:gsub("^ws://", "http://")
 	:gsub("/ws$", "")
 
--- BindableEvent for incoming { type = "remote", ... } packets
+
 local RemoteEventBus: BindableEvent = (typeof(_G.Remote) == "Instance" and _G.Remote:IsA("BindableEvent"))
 	and _G.Remote
 	or Instance.new("BindableEvent")
@@ -43,7 +43,7 @@ local Settings = {
 	},
 }
 
--- Hardcoded solid colors for A-Z (used for the first letter of displayName)
+-- Hardcoded solid colors for A-Z 
 local LETTER_COLORS: { [string]: Color3 } = {
 	A = Color3.fromRGB(255, 89, 94),
 	B = Color3.fromRGB(255, 146, 76),
@@ -177,8 +177,8 @@ local function displayInRobloxChat(displayName: string, messageText: string)
 		StarterGui:SetCore("ChatMakeSystemMessage", {
 			Text = string.format("💬 %s : %s", displayName, messageText),
 			Color = Settings.colors.messageYellow,
-			Font = Enum.Font.GothamBold,
-			TextSize = 15,
+			Font = Enum.Font.GothamBlack,,
+			TextSize = 17,
 		})
 	end)
 end
@@ -236,7 +236,7 @@ local function sendHttpFallback(payload: { [string]: any }): boolean
 	return ok and res ~= nil and (res.StatusCode == 200 or res.StatusCode == 201)
 end
 
--- 1) User message sender (wired to UI input + join announcement)
+-- 1) User message sender 
 local function transmit(message: string, displayName: string?): boolean
 	local trimmed = tostring(message or ""):match("^%s*(.-)%s*$")
 	if trimmed == "" or #trimmed > Settings.maxMessageLength then
@@ -268,7 +268,7 @@ local function transmit(message: string, displayName: string?): boolean
 	})
 end
 
--- 2) Admin remote sender (leave unattached to UI; call manually or from admin scripts)
+-- 2)  remote sender 
 local function transmitRemote(eventName: string, args: { any }?, usernameOverride: string?, displayNameOverride: string?): boolean
 	if not Session.open or not Session.socket then
 		return false
@@ -286,7 +286,6 @@ local function transmitRemote(eventName: string, args: { any }?, usernameOverrid
 	return ok
 end
 
--- Expose admin remote helper on _G for manual/admin use (not bound to UI)
 _G.SendGlobalRemote = transmitRemote
 
 local function handleIncomingPacket(raw: any)
@@ -307,8 +306,7 @@ local function handleIncomingPacket(raw: any)
 	elseif data.type == "message" and type(data.message) == "table" then
 		renderChatPayload(data.message)
 	elseif data.type == "remote" then
-		-- Fire received remote packet on _G.Remote BindableEvent
-		RemoteEventBus:Fire(data)
+		-
 	elseif data.type == "error" then
 		warn("[GlobalChat] Server error:", tostring(data.error))
 	end
@@ -382,8 +380,8 @@ local function mountOverlay()
 
 	local bar = spawnInstance("Frame", {
 		Name = "Bar",
-		Size = UDim2.fromOffset(250, 30),
-		Position = UDim2.new(0, 10, 1, -20),
+		Size = UDim2.new(0.65, 0, 0, 36),
+Position = UDim2.new(0, 10, 1, -50),
 		BackgroundColor3 = Settings.colors.panel,
 		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
@@ -393,9 +391,14 @@ local function mountOverlay()
 	spawnInstance("UICorner", { CornerRadius = UDim.new(0, 10), Parent = bar })
 	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = bar })
 
+spawnInstance("UISizeConstraint", {
+	MinSize = Vector2.new(250, 36),
+	MaxSize = Vector2.new(550, 36),
+	Parent = bar,
+})
 	local grip = spawnInstance("TextButton", {
 		Name = "Drag",
-		Size = UDim2.new(0, 25, 1, 0),
+		Size = UDim2.new(0, 32, 1, 0),
 		BackgroundTransparency = 1,
 		Text = "💬",
 		TextSize = 13,
@@ -406,8 +409,8 @@ local function mountOverlay()
 
 	local box = spawnInstance("TextBox", {
 		Name = "Input",
-		Size = UDim2.new(1, -74, 1, 0),
-		Position = UDim2.fromOffset(36, 0),
+		Size = UDim2.new(1, -100, 1, 0),
+Position = UDim2.fromOffset(40, 0),
 		BackgroundTransparency = 1,
 		ClearTextOnFocus = false,
 		Text = "",
@@ -422,8 +425,8 @@ local function mountOverlay()
 
 	local emojiBtn = spawnInstance("TextButton", {
 		Name = "EmojiToggle",
-		Size = UDim2.new(0, 30, 1, 0),
-		Position = UDim2.new(1, -34, 0, 0),
+		Size = UDim2.new(0, 36, 1, 0),
+Position = UDim2.new(1, -40, 0, 0),
 		BackgroundTransparency = 1,
 		Text = "😝",
 		TextSize = 20,
@@ -434,8 +437,8 @@ local function mountOverlay()
 
 	local drawer = spawnInstance("Frame", {
 		Name = "EmojiPicker",
-		Size = UDim2.fromOffset(264, 192),
-		Position = UDim2.new(0, 16, 1, -260),
+		Size = UDim2.new(0.75, 0, 0, 200),
+Position = UDim2.new(0, 10, 1, -260),
 		BackgroundColor3 = Settings.colors.panel,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -445,8 +448,8 @@ local function mountOverlay()
 	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = drawer })
 
 	local gridScroll = spawnInstance("ScrollingFrame", {
-		Size = UDim2.new(1, -12, 1, -12),
-		Position = UDim2.fromOffset(6, 6),
+		CellSize = UDim2.fromOffset(38, 38),
+CellPadding = UDim2.fromOffset(3, 3),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
@@ -538,7 +541,3 @@ end
 local OverlayGui, ChatBox = mountOverlay()
 connectSocket()
 
--- Example listener for incoming admin remote events:
--- _G.Remote.Event:Connect(function(packet)
---     print(packet.event, packet.username, table.unpack(packet.args))
--- end)
