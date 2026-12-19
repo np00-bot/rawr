@@ -14,22 +14,19 @@ while not LocalPlayer and os.clock() - t0 < 10 do
 	LocalPlayer = Players.LocalPlayer
 end
 if not LocalPlayer then
-	warn("[GlobalChat] LocalPlayer not available, aborting")
 	_G.GlobalChat = nil
 	return
 end
+
 local function myName(): string
 	return LocalPlayer.DisplayName ~= "" and LocalPlayer.DisplayName or LocalPlayer.Name
 end
 
-local WS_URL: string = (type(_G.s) == "string" and _G.s ~= "" and _G.s)
-	
-
+local WS_URL  = _G.s
 local HTTP_BASE_URL: string = WS_URL
 	:gsub("^wss://", "https://")
 	:gsub("^ws://", "http://")
 	:gsub("/ws$", "")
-
 
 local RemoteEventBus: BindableEvent = (typeof(_G.Remote) == "Instance" and _G.Remote:IsA("BindableEvent"))
 	and _G.Remote
@@ -51,7 +48,6 @@ local Settings = {
 	},
 }
 
--- Hardcoded solid colors for A-Z 
 local LETTER_COLORS: { [string]: Color3 } = {
 	A = Color3.fromRGB(255, 89, 94),
 	B = Color3.fromRGB(255, 146, 76),
@@ -122,14 +118,10 @@ local function escapeRichText(str: string): string
 		:gsub("'", "&apos;")
 end
 
-local strMatch = string.match
-local strUpper = string.upper
-
 local function getDisplayNameColor(displayName: any): Color3
 	if type(displayName) ~= "string" or displayName == "" then
 		return Settings.colors.ink
 	end
-
 	local firstChar = displayName:sub(1, 1):upper()
 	return LETTER_COLORS[firstChar] or Settings.colors.ink
 end
@@ -153,7 +145,6 @@ end
 local function displayInRobloxChat(displayName: string, messageText: string)
 	local nameColorHex = colorToHex(getDisplayNameColor(displayName))
 	local msgColorHex = colorToHex(Settings.colors.messageYellow)
-
 	local safeName = escapeRichText(displayName)
 	local safeMsg = escapeRichText(messageText)
 	local richText = string.format(
@@ -163,7 +154,6 @@ local function displayInRobloxChat(displayName: string, messageText: string)
 		msgColorHex,
 		safeMsg
 	)
-
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 		local channel = getTargetTextChannel()
 		if channel then
@@ -173,7 +163,6 @@ local function displayInRobloxChat(displayName: string, messageText: string)
 			return
 		end
 	end
-
 	pcall(function()
 		StarterGui:SetCore("ChatMakeSystemMessage", {
 			Text = string.format("💬 %s : %s", displayName, messageText),
@@ -195,7 +184,6 @@ local function renderChatPayload(entry: { [string]: any })
 		end
 		Session.seenMessageIds[id] = true
 	end
-
 	local displayName = tostring(entry.displayName or entry.username or "User")
 	local msg = tostring(entry.message or "")
 	if msg == "" then
@@ -223,34 +211,31 @@ local function sendHttpFallback(payload: { [string]: any }): boolean
 	if type(reqFunc) ~= "function" then
 		return false
 	end
-
+	local url = HTTP_BASE_URL .. "/send"
 	local ok, res = pcall(function()
 		return reqFunc({
-			Url = HTTP_BASE_URL .. "/send",
+			Url = url,
 			Method = "POST",
-			Headers = {
-				["Content-Type"] = "application/json",
-			},
+			Headers = { ["Content-Type"] = "application/json" },
 			Body = HttpService:JSONEncode(payload),
 		})
 	end)
-	return ok and res ~= nil and (res.StatusCode == 200 or res.StatusCode == 201)
+	local code = res and res.StatusCode
+	return ok and res ~= nil and (code == 200 or code == 201)
 end
 
--- 1) User message sender 
 local function transmit(message: string, displayName: string?): boolean
 	local trimmed = tostring(message or ""):match("^%s*(.-)%s*$")
 	if trimmed == "" or #trimmed > Settings.maxMessageLength then
 		return false
 	end
-
-	local resolvedDisplayName = displayName or myName()	local packet = {
+	local resolvedDisplayName = displayName or myName()
+	local packet = {
 		type = "send",
 		message = trimmed,
 		displayName = resolvedDisplayName,
 		recipient = "",
 	}
-
 	if Session.open and Session.socket then
 		local ok = pcall(function()
 			Session.socket:Send(HttpService:JSONEncode(packet))
@@ -259,7 +244,6 @@ local function transmit(message: string, displayName: string?): boolean
 			return true
 		end
 	end
-
 	return sendHttpFallback({
 		username = LocalPlayer.Name,
 		displayName = resolvedDisplayName,
@@ -267,7 +251,6 @@ local function transmit(message: string, displayName: string?): boolean
 		recipient = "",
 	})
 end
-
 
 local function handleIncomingPacket(raw: any)
 	if type(raw) ~= "string" then
@@ -279,7 +262,6 @@ local function handleIncomingPacket(raw: any)
 	if not ok or type(data) ~= "table" then
 		return
 	end
-
 	if data.type == "history" and type(data.messages) == "table" then
 		for _, entry in ipairs(data.messages) do
 			renderChatPayload(entry)
@@ -287,21 +269,16 @@ local function handleIncomingPacket(raw: any)
 	elseif data.type == "message" and type(data.message) == "table" then
 		renderChatPayload(data.message)
 	elseif data.type == "remote" then
-		
-	elseif data.type == "error" then
-		warn("[GlobalChat] Server error:", tostring(data.error))
+		RemoteEventBus:Fire(data)
 	end
 end
 
 local function connectSocket()
 	local connectFn = getWebSocketConnector()
 	if not connectFn then
-		warn("[GlobalChat] No WebSocket connector available; HTTP fallback only.")
 		return
 	end
-
-	local sep = string.find(WS_URL, "?", 1, true) and "&" or "?"
-	local url = string.format("%s%susername=%s", WS_URL, sep, HttpService:UrlEncode(LocalPlayer.Name))
+	local url = "wss://server1.vpacc1122.workers.dev/ws?username=" .. HttpService:UrlEncode(LocalPlayer.Name)
 
 	local ok, sock = pcall(connectFn, url)
 	if not ok or not sock then
@@ -332,7 +309,6 @@ local function connectSocket()
 		end)
 	end
 
-	-- Join announcement
 	task.defer(function()
 		if not Session.announced and Session.open and LocalPlayer then
 			if transmit(`⭐(@{LocalPlayer.Name}) joined!⭐`) then
@@ -342,7 +318,6 @@ local function connectSocket()
 	end)
 end
 
--- Floating input bar + emoji drawer
 local function mountOverlay()
 	local host: Instance = (gethui and gethui()) or game:GetService("CoreGui")
 	local stale = host:FindFirstChild("GeminiGlobalChatGui")
@@ -362,7 +337,7 @@ local function mountOverlay()
 	local bar = spawnInstance("Frame", {
 		Name = "Bar",
 		Size = UDim2.new(0.40, 0, 0, 30),
-Position = UDim2.new(0, 10, 1, -50),
+		Position = UDim2.new(0, 10, 1, -50),
 		BackgroundColor3 = Settings.colors.panel,
 		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
@@ -371,12 +346,12 @@ Position = UDim2.new(0, 10, 1, -50),
 	}) :: Frame
 	spawnInstance("UICorner", { CornerRadius = UDim.new(0, 10), Parent = bar })
 	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = bar })
+	spawnInstance("UISizeConstraint", {
+		MinSize = Vector2.new(250, 36),
+		MaxSize = Vector2.new(550, 36),
+		Parent = bar,
+	})
 
-spawnInstance("UISizeConstraint", {
-	MinSize = Vector2.new(250, 36),
-	MaxSize = Vector2.new(550, 36),
-	Parent = bar,
-})
 	local grip = spawnInstance("TextButton", {
 		Name = "Drag",
 		Size = UDim2.new(0, 32, 1, 0),
@@ -391,7 +366,7 @@ spawnInstance("UISizeConstraint", {
 	local box = spawnInstance("TextBox", {
 		Name = "Input",
 		Size = UDim2.new(1, -100, 1, 0),
-Position = UDim2.fromOffset(40, 0),
+		Position = UDim2.fromOffset(40, 0),
 		BackgroundTransparency = 1,
 		ClearTextOnFocus = false,
 		Text = "",
@@ -407,7 +382,7 @@ Position = UDim2.fromOffset(40, 0),
 	local emojiBtn = spawnInstance("TextButton", {
 		Name = "EmojiToggle",
 		Size = UDim2.new(0, 36, 1, 0),
-Position = UDim2.new(1, -40, 0, 0),
+		Position = UDim2.new(1, -40, 0, 0),
 		BackgroundTransparency = 1,
 		Text = "😝",
 		TextSize = 20,
@@ -419,7 +394,7 @@ Position = UDim2.new(1, -40, 0, 0),
 	local drawer = spawnInstance("Frame", {
 		Name = "EmojiPicker",
 		Size = UDim2.new(0.75, 0, 0, 200),
-Position = UDim2.new(0, 10, 1, -260),
+		Position = UDim2.new(0, 10, 1, -260),
 		BackgroundColor3 = Settings.colors.panel,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -429,16 +404,16 @@ Position = UDim2.new(0, 10, 1, -260),
 	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = drawer })
 
 	local gridScroll = spawnInstance("ScrollingFrame", {
-	Name = "Grid",
-	Size = UDim2.new(1, -10, 1, -10),
-	Position = UDim2.fromOffset(5, 5),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 3,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.fromOffset(0, 0),
-	Parent = drawer,
-}) :: ScrollingFrame
+		Name = "Grid",
+		Size = UDim2.new(1, -10, 1, -10),
+		Position = UDim2.fromOffset(5, 5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.fromOffset(0, 0),
+		Parent = drawer,
+	}) :: ScrollingFrame
 
 	spawnInstance("UIGridLayout", {
 		CellSize = UDim2.fromOffset(38, 38),
@@ -522,4 +497,3 @@ end
 
 local OverlayGui, ChatBox = mountOverlay()
 connectSocket()
-
