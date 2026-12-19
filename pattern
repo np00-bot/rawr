@@ -11,7 +11,7 @@ local lp = Players.LocalPlayer
 local m_sin, m_cos, m_pi, m_rad, m_abs = math.sin, math.cos, math.pi, math.rad, math.abs
 local m_ceil, m_floor, m_sqrt, m_acos = math.ceil, math.floor, math.sqrt, math.acos
 
--- --- CORE STATE VARIABLES ---
+-- --- CORE STATE VARIABES ---
 local selectedPlayers = {}
 local assignedItems = {}
 local voidedPlayers = {}
