@@ -8,7 +8,7 @@ local CoreGui = game:GetService("CoreGui")
 local Screen = workspace.CurrentCamera.ViewportSize
 local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
--- Scaling optimization
+-- Scaling 
 local function scaleY(value)
     return math.floor(value * (Screen.Y / 1080) * (isMobile and 2 or 1.3))
 end
