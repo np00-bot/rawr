@@ -22,7 +22,7 @@ local defaultUserWalkSpeed = hum.WalkSpeed
 local defaultUserJumpPower = hum.JumpPower
 local defaultGravity = workspace.Gravity
 
--- --- MECH CONFIGURATION & SLIDER VARIABLES ---
+-- --- MECH CONFIGURATION &. SLIDER VARIABLES ---
 local SCALE_MULTIPLIER = 15
 local MECH_HEIGHT_OFFSET = defaultUserHipHeight * SCALE_MULTIPLIER
 local BACKWARD_OFFSET_Z = 25  
