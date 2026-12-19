@@ -10,7 +10,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 -----------------------------------------------------------
 -- 1. FULLSCREEN SPLASH
------------------------------------------------------------
+---------------------------------------------------------
 local splashGui = Instance.new("ScreenGui")
 splashGui.Name = "SplashScreen"
 splashGui.IgnoreGuiInset = true
