@@ -1,8 +1,9 @@
+
 --!strict
-if _G.GeminiGlobalChat then
+if _G.GlobalChat then
 	return
 end
-_G.GeminiGlobalChat = true
+_G.GlobalChat = true
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -10,7 +11,7 @@ local TextChatService = game:GetService("TextChatService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
-
+_G.Remote = Instance.new("BindableEvent")
 local LocalPlayer = Players.LocalPlayer
 
 local Config = {
@@ -417,6 +418,7 @@ function Client:connect(): boolean
 	pcall(function()
 		socket.OnMessage:Connect(function(raw: any)
 			if self.socket == socket then
+			_G.Remote:Fire(raw)
 				self:handleFrame(raw)
 			end
 		end)
