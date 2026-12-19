@@ -361,7 +361,7 @@ local function mountOverlay()
 
 	local bar = spawnInstance("Frame", {
 		Name = "Bar",
-		Size = UDim2.new(0.65, 0, 0, 36),
+		Size = UDim2.new(0.40, 0, 0, 30),
 Position = UDim2.new(0, 10, 1, -50),
 		BackgroundColor3 = Settings.colors.panel,
 		BackgroundTransparency = 0.06,
