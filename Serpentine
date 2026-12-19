@@ -17,7 +17,7 @@ local hum = character:WaitForChild("Humanoid")
 
 local defaultUserHipHeight = hum.HipHeight
 
--- --- ANACONDA CONFIGURATION & VARIABLES ---
+-- --- ANACONDA CONFIGURATION & VARIABLES ---jj
 local SETTINGS = {
     Gap = 15,
     Omega = 0.7,
