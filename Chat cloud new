@@ -1,6 +1,5 @@
---!strict
--- Global Chat Client (Luau / Executor)
--- Connects to Cloudflare Durable Object ChatRoom (/ws + /send fallback)
+if _G.GlobalChat then return end
+_G.GlobalChat = true
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
