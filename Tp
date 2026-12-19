@@ -19,7 +19,7 @@ local colorLightGrey = Color3.fromRGB(70, 70, 70)
 local colorWhite = Color3.fromRGB(255, 255, 255)
 local fontStyle = Enum.Font.GothamSemibold
 
--- // Reopen Button (Hidden initially)
+-- // Reopen Button (Hidden initialy)
 local ReopenBtn = Instance.new("TextButton")
 ReopenBtn.Name = "ReopenBtn"
 ReopenBtn.Size = UDim2.new(0, 50, 0, 50)
