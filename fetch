@@ -14,7 +14,7 @@ player.CharacterAdded:Connect(function(char)
 	character = char
 end)
 
--- --- Configuration ---
+-- --- Configuraion ---
 local BUNDLES = {
 	["headless"] = {134082579},
 	["korblox left leg"] = {139607673},
