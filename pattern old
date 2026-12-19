@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local lp = Players.LocalPlayer
 
--- --- MATH LOCALS (For Performance) ---
+-- --- MATH LOCALS (For Performance) --
 local m_sin, m_cos, m_pi, m_rad, m_abs = math.sin, math.cos, math.pi, math.rad, math.abs
 local m_ceil, m_floor, m_sqrt, m_acos = math.ceil, math.floor, math.sqrt, math.acos
 
