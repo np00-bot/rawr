@@ -114,16 +114,24 @@ local function escapeRichText(str: string): string
 		:gsub("'", "&apos;")
 end
 
-local function getDisplayNameColor(displayName: string): Color3
-	local firstChar = string.match(displayName or "", "[A-Za-z]")
+local strMatch = string.match
+local strUpper = string.upper
+
+local function getDisplayNameColor(displayName: any): Color3
+	if type(displayName) ~= "string" or displayName == "" then
+		return Settings.colors.ink
+	end
+	local firstChar = (type(strMatch) == "function") and strMatch(displayName, "[A-Za-z]") or nil
 	if firstChar then
-		local upper = string.upper(firstChar)
-		if LETTER_COLORS[upper] then
-			return LETTER_COLORS[upper]
+		local upper = (type(strUpper) == "function") and strUpper(firstChar) or firstChar
+		local mapped = LETTER_COLORS[upper]
+		if mapped then
+			return mapped
 		end
 	end
 	return Settings.colors.ink
 end
+
 
 local function getTargetTextChannel(): TextChannel?
 	local channelsFolder = TextChatService:FindFirstChild("TextChannels")
