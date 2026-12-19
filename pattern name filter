@@ -42,7 +42,7 @@ local LOCKED_PROP_POSITION = Vector3.new(200, 200, 200)
 local cachedProps = {}
 local cachedPartsForRGB = {}
 local lastCacheUpdate = 0
-local CACHE_REFRESH_RATE = 0.5 -- Only scan workspace twice a second
+local CACHE_REFRESH_RATE = 0.5 -- Only scan  twice a second
 
 local function updatePropsCache()
     local now = tick()
