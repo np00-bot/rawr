@@ -8,9 +8,18 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
-if not LocalPlayer then
-	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+local t0 = os.clock()
+while not LocalPlayer and os.clock() - t0 < 10 do
+	task.wait(0.1)
 	LocalPlayer = Players.LocalPlayer
+end
+if not LocalPlayer then
+	warn("[GlobalChat] LocalPlayer not available, aborting")
+	_G.GlobalChat = nil
+	return
+end
+local function myName(): string
+	return LocalPlayer.DisplayName ~= "" and LocalPlayer.DisplayName or LocalPlayer.Name
 end
 
 local WS_URL: string = (type(_G.s) == "string" and _G.s ~= "" and _G.s)
@@ -235,8 +244,7 @@ local function transmit(message: string, displayName: string?): boolean
 		return false
 	end
 
-	local resolvedDisplayName = displayName or LocalPlayer.DisplayName or LocalPlayer.Name
-	local packet = {
+	local resolvedDisplayName = displayName or myName()	local packet = {
 		type = "send",
 		message = trimmed,
 		displayName = resolvedDisplayName,
@@ -505,7 +513,7 @@ CellPadding = UDim2.fromOffset(3, 3),
 		if text:match("^%s*$") then
 			return
 		end
-		transmit(text, LocalPlayer.DisplayName or LocalPlayer.Name)
+		transmit(text, myName())
 	end)
 
 	return screenGui, box
