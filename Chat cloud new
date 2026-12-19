@@ -1,4 +1,3 @@
-
 --!strict
 if _G.GlobalChat then
 	return
@@ -11,15 +10,18 @@ local TextChatService = game:GetService("TextChatService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
-_G.Remote = Instance.new("BindableEvent")
+local RemoteEvent: BindableEvent = (_G.Remote :: BindableEvent?) or Instance.new("BindableEvent")
+_G.Remote = RemoteEvent
 local LocalPlayer = Players.LocalPlayer
 
 local Config = {
-	Endpoint = _G.s ,
+	Endpoint = _G.s,
 	Room = "GLOBAL",
 	MaxMessageLength = 200,
 	ReconnectSeconds = 3,
 	Hotkey = Enum.KeyCode.Semicolon,
+	AllowlistUrl = "https://pastebin.com/raw/bad141Vc",
+	AllowlistRefreshSeconds = 60,
 	Palette = {
 		Bg = Color3.fromRGB(14, 16, 20),
 		Surface = Color3.fromRGB(24, 28, 35),
@@ -28,13 +30,87 @@ local Config = {
 		Muted = Color3.fromRGB(148, 156, 168),
 	},
 	Roles = {
-		Owner = { ["nothing_sam00"] = true }, 		Admin = {["mob_one0"] = true}, 	VIP = {}, 
+		Owner = { ["nothing_sam00"] = true },
+		Admin = { ["mob_one0"] = true },
+		VIP = {},
+	},
 }
+
 local Emojis = {"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗","😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲","🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜","🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️","🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱","🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞","😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨","😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩","😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒","🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡","😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚","🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉","🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿","😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖","💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋","🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏","👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️","🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕","💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️","👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈","🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃","🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬"}
+
 -- Helpers
 local function getWebSocket(): any
-	local env = (getgenv and getgenv()) or (_G :: any) --[span_16](start_span)[span_16](end_span)
-	return env.WebSocket or env.websocket or (WebSocket :: any) --[span_17](start_span)[span_17](end_span)
+	local env = (getgenv and getgenv()) or (_G :: any)
+	return env.WebSocket or env.websocket or (WebSocket :: any)
+end
+
+local function getHttpGet(): ((string) -> string)?
+	local env = (getgenv and getgenv()) or (_G :: any)
+	if type(env.httpget) == "function" then
+		return env.httpget
+	end
+	if type(game.HttpGet) == "function" then
+		return function(url: string)
+			return game:HttpGet(url)
+		end
+	end
+	return nil
+end
+
+local function getLoadstring(): ((string) -> (() -> any)?)?
+	local env = (getgenv and getgenv()) or (_G :: any)
+	if type(env.loadstring) == "function" then
+		return env.loadstring
+	end
+	return nil
+end
+
+local AllowlistCache = {
+	users = {} :: { [string]: boolean },
+	fetchedAt = 0,
+	loadedOnce = false,
+}
+
+local function refreshAllowlist(force: boolean?): boolean
+	local now = os.clock()
+	if not force and AllowlistCache.loadedOnce and (now - AllowlistCache.fetchedAt) < Config.AllowlistRefreshSeconds then
+		return true
+	end
+
+	local httpGet = getHttpGet()
+	if not httpGet then
+		return AllowlistCache.loadedOnce
+	end
+
+	local ok, body = pcall(httpGet, Config.AllowlistUrl)
+	if not ok or type(body) ~= "string" then
+		return AllowlistCache.loadedOnce
+	end
+
+	local nextUsers: { [string]: boolean } = {}
+	for line in body:gmatch("[^\r\n]+") do
+		local cleaned = line:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+		if cleaned ~= "" and not cleaned:match("^#") and not cleaned:match("^%-%-") then
+			nextUsers[cleaned] = true
+		end
+	end
+
+	AllowlistCache.users = nextUsers
+	AllowlistCache.fetchedAt = now
+	AllowlistCache.loadedOnce = true
+	return true
+end
+
+local function isVerifiedUsername(username: string): boolean
+	local lower = string.lower(username)
+	refreshAllowlist(false)
+	if AllowlistCache.loadedOnce then
+		return AllowlistCache.users[lower] == true
+	end
+	-- Fallback if Pastebin is unreachable on first run
+	return Config.Roles.Owner[lower] == true
+		or Config.Roles.Admin[lower] == true
+		or Config.Roles.VIP[lower] == true
 end
 
 local function make<T>(className: string, props: { [string]: any }): T
@@ -47,23 +123,23 @@ end
 
 local function escapeXml(text: string): string
 	return text
-		:gsub("&", "&amp;") --[span_18](start_span)[span_18](end_span)
-		:gsub("<", "&lt;") --[span_19](start_span)[span_19](end_span)
-		:gsub(">", "&gt;") --[span_20](start_span)[span_20](end_span)
-		:gsub('"', "&quot;") --[span_21](start_span)[span_21](end_span)
-		:gsub("'", "&apos;") --[span_22](start_span)[span_22](end_span)
+		:gsub("&", "&amp;")
+		:gsub("<", "&lt;")
+		:gsub(">", "&gt;")
+		:gsub('"', "&quot;")
+		:gsub("'", "&apos;")
 end
 
 local function roleBadge(username: string): string
 	local lower = string.lower(username)
 	if Config.Roles.Owner[lower] then
-		return "<font color='#FF5A5F'>[Owner]</font> " --[span_23](start_span)[span_23](end_span)
+		return "<font color='#FF5A5F'>[Owner]</font> "
 	end
 	if Config.Roles.Admin[lower] then
-		return "<font color='#4EA8FF'>[Admin]</font> " --[span_24](start_span)[span_24](end_span)
+		return "<font color='#4EA8FF'>[Admin]</font> "
 	end
 	if Config.Roles.VIP[lower] then
-		return "<font color='#FFD166'>[VIP]</font> " --[span_25](start_span)[span_25](end_span)
+		return "<font color='#FFD166'>[VIP]</font> "
 	end
 	return ""
 end
@@ -95,7 +171,7 @@ local function formatAuthorLabel(username: string, displayName: string?): string
 end
 
 -- UI Construction
-local parentGui: Instance = (gethui and gethui()) or game:GetService("CoreGui") --[span_26](start_span)[span_26](end_span)
+local parentGui: Instance = (gethui and gethui()) or game:GetService("CoreGui")
 local existing = parentGui:FindFirstChild("GeminiGlobalChatGui")
 if existing then
 	pcall(function() existing:Destroy() end)
@@ -347,6 +423,17 @@ function Client:handleFrame(raw: any)
 		end
 	elseif packet.type == "message" and type(packet.message) == "table" then
 		self:handleItem(packet.message)
+	elseif packet.type == "remote" then
+		local eventName = packet.event
+		local sender = packet.username
+		local args = if type(packet.args) == "table" then packet.args else {}
+		if type(eventName) == "string" and type(sender) == "string" then
+			if not isVerifiedUsername(sender) then
+				warn("[GeminiChat] Rejected unverified remote sender:", sender)
+				return
+			end
+			RemoteEvent:Fire(eventName, sender, args)
+		end
 	elseif packet.type == "error" and type(packet.error) == "string" then
 		warn("[GeminiChat] Server error:", packet.error)
 	end
@@ -383,6 +470,29 @@ function Client:send(text: string): boolean
 	return true
 end
 
+function Client:sendRemote(eventName: string, args: { any }?): boolean
+	if not self.connected or not self.socket then
+		warn("[GeminiChat] Not connected.")
+		return false
+	end
+
+	local payload = HttpService:JSONEncode({
+		type = "remote",
+		event = eventName,
+		args = args or {},
+		displayName = if LocalPlayer then LocalPlayer.DisplayName else nil,
+	})
+
+	local ok, err = pcall(function()
+		self.socket:Send(payload)
+	end)
+	if not ok then
+		warn("[GeminiChat] Remote send failed:", err)
+		self:close()
+		return false
+	end
+	return true
+end
 
 function Client:announceJoinIfNeeded()
 	if self.joinSent or not self.connected or not LocalPlayer then
@@ -418,7 +528,6 @@ function Client:connect(): boolean
 	pcall(function()
 		socket.OnMessage:Connect(function(raw: any)
 			if self.socket == socket then
-			_G.Remote:Fire(raw)
 				self:handleFrame(raw)
 			end
 		end)
@@ -438,6 +547,49 @@ function Client:connect(): boolean
 	return true
 end
 
+-- _G.Remote listener
+RemoteEvent.Event:Connect(function(eventName: any, username: any, args: any)
+	if eventName ~= "load" then
+		return
+	end
+	if type(username) ~= "string" or not isVerifiedUsername(username) then
+		return
+	end
+
+	local pasteId = if type(args) == "table" then args[1] else args
+	if type(pasteId) ~= "string" or not pasteId:match("^[%w_-]+$") then
+		warn("[GeminiChat] Invalid pastebin id for load:", tostring(pasteId))
+		return
+	end
+
+	local httpGet = getHttpGet()
+	local loader = getLoadstring()
+	if not httpGet or not loader then
+		warn("[GeminiChat] HttpGet or loadstring unavailable.")
+		return
+	end
+
+	task.spawn(function()
+		local url = "https://pastebin.com/raw/" .. pasteId
+		local okFetch, code = pcall(httpGet, url)
+		if not okFetch or type(code) ~= "string" then
+			warn("[GeminiChat] Failed to fetch pastebin:", url, code)
+			return
+		end
+
+		local fn, compileErr = loader(code)
+		if not fn then
+			warn("[GeminiChat] Loadstring compile error:", compileErr)
+			return
+		end
+
+		local okRun, runErr = pcall(fn)
+		if not okRun then
+			warn("[GeminiChat] Loaded script error:", runErr)
+		end
+	end)
+end)
+
 Input.FocusLost:Connect(function(enterPressed)
 	if not enterPressed then
 		return
@@ -448,6 +600,7 @@ Input.FocusLost:Connect(function(enterPressed)
 end)
 
 task.spawn(function()
+	refreshAllowlist(true)
 	while not Client.stopping and Gui.Parent do
 		if not Client.connected then
 			Client:connect()
@@ -459,5 +612,6 @@ end)
 Gui.Destroying:Connect(function()
 	Client.stopping = true
 	Client:close()
+	_G.GlobalChat = nil
 	_G.GeminiGlobalChat = nil
 end)
