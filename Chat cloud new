@@ -1,205 +1,358 @@
 --!strict
-
-if _G.GlobalChat then
-	return
-end
-_G.GlobalChat = true
+-- Global Chat Client (Luau / Executor)
+-- Connects to Cloudflare Durable Object ChatRoom (/ws + /send fallback)
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local TextChatService = game:GetService("TextChatService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
-local ChatService = game:GetService("Chat")
 
 local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+	LocalPlayer = Players.LocalPlayer
+end
 
-local RemoteBus: BindableEvent = (_G.Remote :: BindableEvent?) or Instance.new("BindableEvent")
-_G.Remote = RemoteBus
+local WS_URL: string = (type(_G.s) == "string" and _G.s ~= "" and _G.s)
+	or "wss://server1.vpacc1122.workers.dev/ws"
+
+local HTTP_BASE_URL: string = WS_URL
+	:gsub("^wss://", "https://")
+	:gsub("^ws://", "http://")
+	:gsub("/ws$", "")
+
+-- BindableEvent for incoming { type = "remote", ... } packets
+local RemoteEventBus: BindableEvent = (typeof(_G.Remote) == "Instance" and _G.Remote:IsA("BindableEvent"))
+	and _G.Remote
+	or Instance.new("BindableEvent")
+RemoteEventBus.Name = "GlobalChatRemoteBus"
+_G.Remote = RemoteEventBus
 
 local Settings = {
-	wsEndpoint = _G.s :: string?,
-	maxChars = 200,
-	retryDelay = 3,
 	focusKey = Enum.KeyCode.Semicolon,
-	allowlistUrl = "https://pastebin.com/raw/bad141Vc",
-	allowlistTtl = 60,
-	seenCap = 512,
+	reconnectDelay = 3,
+	maxMessageLength = 200,
 	colors = {
-		panel = Color3.fromRGB(14, 16, 20),
-		tile = Color3.fromRGB(24, 28, 35),
-		stroke = Color3.fromRGB(52, 58, 70),
-		ink = Color3.fromRGB(242, 245, 248),
-		sub = Color3.fromRGB(148, 156, 168),
+		panel = Color3.fromRGB(24, 26, 32),
+		stroke = Color3.fromRGB(60, 66, 80),
+		ink = Color3.fromRGB(240, 244, 248),
+		sub = Color3.fromRGB(150, 160, 178),
+		tile = Color3.fromRGB(36, 40, 50),
+		messageYellow = Color3.fromRGB(255, 255, 0),
 	},
-	badges = {
-		nothing_sam00 = "<font color='#FF5A5F'>[Owner]</font> ",
-		mob_one0 = "<font color='#4EA8FF'>[Admin]</font> ",
-	} :: { [string]: string },
+}
+
+-- Hardcoded solid colors for A-Z (used for the first letter of displayName)
+local LETTER_COLORS: { [string]: Color3 } = {
+	A = Color3.fromRGB(255, 89, 94),
+	B = Color3.fromRGB(255, 146, 76),
+	C = Color3.fromRGB(255, 202, 58),
+	D = Color3.fromRGB(138, 201, 38),
+	E = Color3.fromRGB(25, 130, 196),
+	F = Color3.fromRGB(106, 76, 147),
+	G = Color3.fromRGB(0, 187, 249),
+	H = Color3.fromRGB(0, 245, 212),
+	I = Color3.fromRGB(155, 93, 229),
+	J = Color3.fromRGB(241, 91, 181),
+	K = Color3.fromRGB(254, 228, 64),
+	L = Color3.fromRGB(76, 201, 240),
+	M = Color3.fromRGB(247, 37, 133),
+	N = Color3.fromRGB(67, 170, 139),
+	O = Color3.fromRGB(249, 132, 74),
+	P = Color3.fromRGB(181, 23, 158),
+	Q = Color3.fromRGB(114, 9, 183),
+	R = Color3.fromRGB(230, 57, 70),
+	S = Color3.fromRGB(42, 157, 143),
+	T = Color3.fromRGB(233, 196, 106),
+	U = Color3.fromRGB(144, 190, 109),
+	V = Color3.fromRGB(87, 117, 144),
+	W = Color3.fromRGB(243, 114, 44),
+	X = Color3.fromRGB(168, 218, 220),
+	Y = Color3.fromRGB(255, 183, 3),
+	Z = Color3.fromRGB(131, 56, 236),
 }
 
 local EMOJI_BANK = {
 	"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗","😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲","🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜","🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️","🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱","🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞","😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨","😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩","😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒","🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡","😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚","🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉","🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿","😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖","💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋","🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏","👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️","🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕","💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️","👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈","🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃","🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬",
 }
 
--- Executor capability resolution
-local function runtimeEnv(): any
-	return (getgenv and getgenv()) or (_G :: any)
-end
+local Session = {
+	socket = nil :: any,
+	open = false,
+	announced = false,
+	closedIntentionally = false,
+	seenMessageIds = {} :: { [number]: boolean },
+}
 
-local function resolveSocketApi(): any
-	local env = runtimeEnv()
-	return env.WebSocket or env.websocket or (WebSocket :: any)
-end
-
-local function resolveFetcher(): ((string) -> string)?
-	local env = runtimeEnv()
-	if type(env.httpget) == "function" then
-		return env.httpget
+local function spawnInstance(className: string, props: { [string]: any }): Instance
+	local inst = Instance.new(className)
+	for k, v in pairs(props) do
+		if k ~= "Parent" then
+			(inst :: any)[k] = v
+		end
 	end
-	if type(game.HttpGet) == "function" then
-		return function(targetUrl: string): string
-			return game:HttpGet(targetUrl)
+	if props.Parent then
+		inst.Parent = props.Parent
+	end
+	return inst
+end
+
+local function colorToHex(c: Color3): string
+	local r = math.clamp(math.round(c.R * 255), 0, 255)
+	local g = math.clamp(math.round(c.G * 255), 0, 255)
+	local b = math.clamp(math.round(c.B * 255), 0, 255)
+	return string.format("#%02X%02X%02X", r, g, b)
+end
+
+local function escapeRichText(str: string): string
+	return str
+		:gsub("&", "&amp;")
+		:gsub("<", "&lt;")
+		:gsub(">", "&gt;")
+		:gsub("\"", "&quot;")
+		:gsub("'", "&apos;")
+end
+
+local function getDisplayNameColor(displayName: string): Color3
+	local firstChar = string.match(displayName or "", "[A-Za-z]")
+	if firstChar then
+		local upper = string.upper(firstChar)
+		if LETTER_COLORS[upper] then
+			return LETTER_COLORS[upper]
+		end
+	end
+	return Settings.colors.ink
+end
+
+local function getTargetTextChannel(): TextChannel?
+	local channelsFolder = TextChatService:FindFirstChild("TextChannels")
+	if channelsFolder then
+		local rbxGeneral = channelsFolder:FindFirstChild("RBXGeneral")
+		if rbxGeneral and rbxGeneral:IsA("TextChannel") then
+			return rbxGeneral
+		end
+		for _, child in ipairs(channelsFolder:GetChildren()) do
+			if child:IsA("TextChannel") then
+				return child
+			end
 		end
 	end
 	return nil
 end
 
-local function resolveCompiler(): ((string) -> (() -> any)?)?
-	local env = runtimeEnv()
-	return if type(env.loadstring) == "function" then env.loadstring else nil
-end
+local function displayInRobloxChat(displayName: string, messageText: string)
+	local nameColorHex = colorToHex(getDisplayNameColor(displayName))
+	local msgColorHex = colorToHex(Settings.colors.messageYellow)
 
--- Formatting & XML escaping
-local function xmlEscape(raw: string): string
-	return raw
-		:gsub("&", "&amp;")
-		:gsub("<", "&lt;")
-		:gsub(">", "&gt;")
-		:gsub('"', "&quot;")
-		:gsub("'", "&apos;")
-end
+	local safeName = escapeRichText(displayName)
+	local safeMsg = escapeRichText(messageText)
+	local richText = string.format(
+		'<font color="%s">💬 %s</font> <font color="%s">: %s</font>',
+		nameColorHex,
+		safeName,
+		msgColorHex,
+		safeMsg
+	)
 
-local function hueColorHex(name: string): string
-	local acc = 0
-	for i = 1, #name do
-		acc = (acc * 31 + string.byte(name, i)) % 360
-	end
-	local c = Color3.fromHSV(acc / 360, 0.55, 0.98)
-	return string.format("#%02X%02X%02X", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
-end
-
-local function buildAuthorText(username: string, displayName: string?): string
-	local member = Players:FindFirstChild(username)
-	local shown = displayName
-	if (not shown or shown == "") and member then
-		shown = member.DisplayName
-	end
-	if shown and shown ~= "" and shown ~= username then
-		return `💬{shown} :`
-	end
-	return `💬{username}`
-end
-
--- Remote allowlist state
-local Allowlist = {
-	names = {} :: { [string]: boolean },
-	syncedAt = -math.huge,
-	ready = false,
-}
-
-local function syncAllowlist(forceRefresh: boolean?): boolean
-	local now = os.clock()
-	if not forceRefresh and Allowlist.ready and (now - Allowlist.syncedAt) < Settings.allowlistTtl then
-		return true
-	end
-
-	local fetch = resolveFetcher()
-	if not fetch then
-		return Allowlist.ready
-	end
-
-	local ok, payload = pcall(fetch, Settings.allowlistUrl)
-	if not ok or type(payload) ~= "string" then
-		return Allowlist.ready
-	end
-
-	local parsed: { [string]: boolean } = {}
-	for line in payload:gmatch("[^\r\n]+") do
-		local entry = line:gsub("^%s+", ""):gsub("%s+$", ""):lower()
-		if entry ~= "" and not entry:match("^#") and not entry:match("^%-%-") then
-			parsed[entry] = true
+	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+		local channel = getTargetTextChannel()
+		if channel then
+			pcall(function()
+				channel:DisplaySystemMessage(richText)
+			end)
+			return
 		end
 	end
 
-	Allowlist.names = parsed
-	Allowlist.syncedAt = now
-	Allowlist.ready = true
-	return true
+	pcall(function()
+		StarterGui:SetCore("ChatMakeSystemMessage", {
+			Text = string.format("💬 %s : %s", displayName, messageText),
+			Color = Settings.colors.messageYellow,
+			Font = Enum.Font.GothamBold,
+			TextSize = 15,
+		})
+	end)
 end
 
-local function isTrustedSender(username: string): boolean
-	local key = string.lower(username)
-	syncAllowlist(false)
-	if Allowlist.ready then
-		return Allowlist.names[key] == true
+local function renderChatPayload(entry: { [string]: any })
+	if type(entry) ~= "table" then
+		return
 	end
-	return Settings.badges[key] ~= nil
-end
-
--- Instance helper
-local function spawnInstance<T>(className: string, properties: { [string]: any }): T
-	local obj = Instance.new(className)
-	for prop, val in pairs(properties) do
-		(obj :: any)[prop] = val
+	local id = tonumber(entry.id)
+	if id then
+		if Session.seenMessageIds[id] then
+			return
+		end
+		Session.seenMessageIds[id] = true
 	end
-	return (obj :: any) :: T
+
+	local displayName = tostring(entry.displayName or entry.username or "User")
+	local msg = tostring(entry.message or "")
+	if msg == "" then
+		return
+	end
+	displayInRobloxChat(displayName, msg)
 end
 
--- Chat output (TextChatService preferred, legacy Chat fallback)
-local function postChatLine(username: string, displayName: string?, text: string)
-	local lower = string.lower(username)
-	local badge = Settings.badges[lower] or ""
-	local author = buildAuthorText(username, displayName)
-	local formatted = string.format(
-		"%s<font color='%s'><b>%s</b></font>: <font color='#FFE66D'>%s</font>",
-		badge,
-		hueColorHex(username),
-		xmlEscape(author),
-		xmlEscape(text)
-	)
+local function getWebSocketConnector(): ((string) -> any)?
+	local g = getgenv and getgenv() or _G
+	if type(WebSocket) == "table" and type(WebSocket.connect) == "function" then
+		return WebSocket.connect
+	end
+	if g and type(g.WebSocket) == "table" and type(g.WebSocket.connect) == "function" then
+		return g.WebSocket.connect
+	end
+	if type(syn) == "table" and type(syn.websocket) == "table" and type(syn.websocket.connect) == "function" then
+		return syn.websocket.connect
+	end
+	return nil
+end
 
-	local channels = TextChatService:FindFirstChild("TextChannels")
-	local targetChannel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
-	if targetChannel and (targetChannel :: any).DisplaySystemMessage then
-		pcall(function()
-			(targetChannel :: any):DisplaySystemMessage(formatted)
+local function sendHttpFallback(payload: { [string]: any }): boolean
+	local reqFunc = (syn and syn.request) or (http and http.request) or request
+	if type(reqFunc) ~= "function" then
+		return false
+	end
+
+	local ok, res = pcall(function()
+		return reqFunc({
+			Url = HTTP_BASE_URL .. "/send",
+			Method = "POST",
+			Headers = {
+				["Content-Type"] = "application/json",
+			},
+			Body = HttpService:JSONEncode(payload),
+		})
+	end)
+	return ok and res ~= nil and (res.StatusCode == 200 or res.StatusCode == 201)
+end
+
+-- 1) User message sender (wired to UI input + join announcement)
+local function transmit(message: string, displayName: string?): boolean
+	local trimmed = tostring(message or ""):match("^%s*(.-)%s*$")
+	if trimmed == "" or #trimmed > Settings.maxMessageLength then
+		return false
+	end
+
+	local resolvedDisplayName = displayName or LocalPlayer.DisplayName or LocalPlayer.Name
+	local packet = {
+		type = "send",
+		message = trimmed,
+		displayName = resolvedDisplayName,
+		recipient = "",
+	}
+
+	if Session.open and Session.socket then
+		local ok = pcall(function()
+			Session.socket:Send(HttpService:JSONEncode(packet))
 		end)
-	else
-		pcall(function()
-			StarterGui:SetCore("ChatMakeSystemMessage", {
-				Text = `{author}: {text}`,
-				Color = Color3.fromRGB(255, 230, 109),
-				Font = Enum.Font.GothamMedium,
-				FontSize = Enum.FontSize.Size18,
-			})
+		if ok then
+			return true
+		end
+	end
+
+	return sendHttpFallback({
+		username = LocalPlayer.Name,
+		displayName = resolvedDisplayName,
+		message = trimmed,
+		recipient = "",
+	})
+end
+
+-- 2) Admin remote sender (leave unattached to UI; call manually or from admin scripts)
+local function transmitRemote(eventName: string, args: { any }?, usernameOverride: string?, displayNameOverride: string?): boolean
+	if not Session.open or not Session.socket then
+		return false
+	end
+	local packet = {
+		type = "remote",
+		event = eventName,
+		args = args or {},
+		username = usernameOverride or LocalPlayer.Name,
+		displayName = displayNameOverride or LocalPlayer.DisplayName or LocalPlayer.Name,
+	}
+	local ok = pcall(function()
+		Session.socket:Send(HttpService:JSONEncode(packet))
+	end)
+	return ok
+end
+
+-- Expose admin remote helper on _G for manual/admin use (not bound to UI)
+_G.SendGlobalRemote = transmitRemote
+
+local function handleIncomingPacket(raw: any)
+	if type(raw) ~= "string" then
+		return
+	end
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(raw)
+	end)
+	if not ok or type(data) ~= "table" then
+		return
+	end
+
+	if data.type == "history" and type(data.messages) == "table" then
+		for _, entry in ipairs(data.messages) do
+			renderChatPayload(entry)
+		end
+	elseif data.type == "message" and type(data.message) == "table" then
+		renderChatPayload(data.message)
+	elseif data.type == "remote" then
+		-- Fire received remote packet on _G.Remote BindableEvent
+		RemoteEventBus:Fire(data)
+	elseif data.type == "error" then
+		warn("[GlobalChat] Server error:", tostring(data.error))
+	end
+end
+
+local function connectSocket()
+	local connectFn = getWebSocketConnector()
+	if not connectFn then
+		warn("[GlobalChat] No WebSocket connector available; HTTP fallback only.")
+		return
+	end
+
+	local sep = string.find(WS_URL, "?", 1, true) and "&" or "?"
+	local url = string.format("%s%susername=%s", WS_URL, sep, HttpService:UrlEncode(LocalPlayer.Name))
+
+	local ok, sock = pcall(connectFn, url)
+	if not ok or not sock then
+		task.delay(Settings.reconnectDelay, function()
+			if not Session.closedIntentionally then
+				connectSocket()
+			end
+		end)
+		return
+	end
+
+	Session.socket = sock
+	Session.open = true
+
+	if sock.OnMessage then
+		sock.OnMessage:Connect(function(msg)
+			handleIncomingPacket(msg)
 		end)
 	end
 
-	local player = Players:FindFirstChild(username)
-	local char = player and player.Character
-	if char then
-		pcall(function()
-			if channels then
-				TextChatService:DisplayBubble(char, text)
-			else
-				local head = char:FindFirstChild("Head")
-				if head then
-					ChatService:Chat(head, text, Enum.ChatColor.White)
-				end
+	if sock.OnClose then
+		sock.OnClose:Connect(function()
+			Session.open = false
+			Session.socket = nil
+			if not Session.closedIntentionally then
+				task.delay(Settings.reconnectDelay, connectSocket)
 			end
 		end)
 	end
+
+	-- Join announcement
+	task.defer(function()
+		if not Session.announced and Session.open and LocalPlayer then
+			if transmit(`⭐(@{LocalPlayer.Name}) joined!⭐`) then
+				Session.announced = true
+			end
+		end
+	end)
 end
 
 -- Floating input bar + emoji drawer
@@ -359,235 +512,25 @@ local function mountOverlay()
 		end
 	end)
 
+	box.FocusLost:Connect(function(enterPressed: boolean)
+		if not enterPressed then
+			return
+		end
+		local text = box.Text
+		box.Text = ""
+		if text:match("^%s*$") then
+			return
+		end
+		transmit(text, LocalPlayer.DisplayName or LocalPlayer.Name)
+	end)
+
 	return screenGui, box
 end
 
 local OverlayGui, ChatBox = mountOverlay()
+connectSocket()
 
--- Bounded duplicate tracker + WebSocket session
-local Session = {
-	ws = nil :: any,
-	open = false,
-	disposed = false,
-	announced = false,
-	seenSet = {} :: { [string]: boolean },
-	seenOrder = {} :: { string },
-}
-
-local function markSeen(id: string): boolean
-	if Session.seenSet[id] then
-		return false
-	end
-	Session.seenSet[id] = true
-	table.insert(Session.seenOrder, id)
-	if #Session.seenOrder > Settings.seenCap then
-		local evicted = table.remove(Session.seenOrder, 1)
-		if evicted then
-			Session.seenSet[evicted] = nil
-		end
-	end
-	return true
-end
-
-local function disconnectSocket()
-	Session.open = false
-	local current = Session.ws
-	Session.ws = nil
-	if current then
-		pcall(function()
-			current:Close()
-		end)
-	end
-end
-
-local function transmit(text: string): boolean
-	if not Session.open or not Session.ws then
-		warn("[GeminiChat] Not connected.")
-		return false
-	end
-	local trimmed = text:gsub("^%s+", ""):gsub("%s+$", "")
-	if trimmed == "" then
-		return false
-	end
-	if #trimmed > Settings.maxChars then
-		trimmed = string.sub(trimmed, 1, Settings.maxChars)
-	end
-
-	local encoded = HttpService:JSONEncode({
-		type = "send",
-		displayName = if LocalPlayer then LocalPlayer.DisplayName else nil,
-		message = trimmed,
-	})
-
-	local ok, err = pcall(function()
-		Session.ws:Send(encoded)
-	end)
-	if not ok then
-		warn("[GeminiChat] Send failed:", err)
-		disconnectSocket()
-		return false
-	end
-	return true
-end
-
-local function ingestMessage(entry: any)
-	if type(entry) ~= "table" then
-		return
-	end
-	local user = entry.username or entry.user or entry.u
-	local displayName = entry.displayName or entry.display_name or entry.d
-	local body = entry.message or entry.m or entry.text
-	if type(user) ~= "string" or type(body) ~= "string" then
-		return
-	end
-	if entry.id ~= nil and not markSeen(tostring(entry.id)) then
-		return
-	end
-	postChatLine(user, if type(displayName) == "string" then displayName else nil, body)
-end
-
-local function handlePacket(rawFrame: any)
-	local ok, frame = pcall(HttpService.JSONDecode, HttpService, tostring(rawFrame))
-	if not ok or type(frame) ~= "table" then
-		return
-	end
-
-	local kind = frame.type
-	if kind == "history" and type(frame.messages) == "table" then
-		for _, item in ipairs(frame.messages) do
-			ingestMessage(item)
-		end
-	elseif kind == "message" and type(frame.message) == "table" then
-		ingestMessage(frame.message)
-	elseif kind == "remote" then
-		local eventName = frame.event
-		local sender = frame.username
-		local args = if type(frame.args) == "table" then frame.args else {}
-		if type(eventName) == "string" and type(sender) == "string" then
-			if not isTrustedSender(sender) then
-				warn("[GeminiChat] Rejected unverified remote sender:", sender)
-				return
-			end
-			RemoteBus:Fire(eventName, sender, args)
-		end
-	elseif kind == "error" and type(frame.error) == "string" then
-		warn("[GeminiChat] Server error:", frame.error)
-	end
-end
-
-local function openSocket(): boolean
-	if type(Settings.wsEndpoint) ~= "string" or Settings.wsEndpoint == "" then
-		warn("[GeminiChat] Missing _G.s endpoint.")
-		return false
-	end
-	local wsApi = resolveSocketApi()
-	if not wsApi or type(wsApi.connect) ~= "function" then
-		warn("[GeminiChat] WebSocket.connect unavailable.")
-		return false
-	end
-
-	local username = if LocalPlayer then LocalPlayer.Name else "Player"
-	local url = `{Settings.wsEndpoint}?username={HttpService:UrlEncode(username)}`
-
-	local ok, sock = pcall(function()
-		return wsApi.connect(url)
-	end)
-	if not ok or not sock then
-		warn("[GeminiChat] Connect failed:", sock)
-		return false
-	end
-
-	Session.ws = sock
-	Session.open = true
-
-	pcall(function()
-		sock.OnMessage:Connect(function(payload: any)
-			if Session.ws == sock then
-				handlePacket(payload)
-			end
-		end)
-	end)
-	pcall(function()
-		sock.OnClose:Connect(function()
-			if Session.ws == sock then
-				Session.open = false
-			end
-		end)
-	end)
-
-	task.defer(function()
-		if not Session.announced and Session.open and LocalPlayer then
-			if transmit(`⭐(@{LocalPlayer.Name}) joined!⭐`) then
-				Session.announced = true
-			end
-		end
-	end)
-
-	return true
-end
-
--- Remote "load" handler (allowlisted Pastebin execution)
-RemoteBus.Event:Connect(function(eventName: any, sender: any, args: any)
-	if eventName ~= "load" or type(sender) ~= "string" or not isTrustedSender(sender) then
-		return
-	end
-
-	local pasteKey = if type(args) == "table" then args[1] else args
-	if type(pasteKey) ~= "string" or not pasteKey:match("^[%w_-]+$") then
-		warn("[GeminiChat] Invalid pastebin id:", tostring(pasteKey))
-		return
-	end
-
-	local fetch = resolveFetcher()
-	local compile = resolveCompiler()
-	if not fetch or not compile then
-		warn("[GeminiChat] Fetcher or loadstring missing.")
-		return
-	end
-
-	task.spawn(function()
-		local url = "https://pastebin.com/raw/" .. pasteKey
-		local okFetch, src = pcall(fetch, url)
-		if not okFetch or type(src) ~= "string" then
-			warn("[GeminiChat] Fetch failed:", url, src)
-			return
-		end
-
-		local chunk, compileErr = compile(src)
-		if not chunk then
-			warn("[GeminiChat] Compile error:", compileErr)
-			return
-		end
-
-		local okRun, runErr = pcall(chunk)
-		if not okRun then
-			warn("[GeminiChat] Runtime error:", runErr)
-		end
-	end)
-end)
-
-ChatBox.FocusLost:Connect(function(submitted: boolean)
-	if not submitted then
-		return
-	end
-	local draft = ChatBox.Text
-	ChatBox.Text = ""
-	transmit(draft)
-end)
-
-task.spawn(function()
-	syncAllowlist(true)
-	while not Session.disposed and OverlayGui.Parent do
-		if not Session.open then
-			openSocket()
-		end
-		task.wait(Settings.retryDelay)
-	end
-end)
-
-OverlayGui.Destroying:Connect(function()
-	Session.disposed = true
-	disconnectSocket()
-	_G.GlobalChat = nil
-	_G.GeminiGlobalChat = nil
-end)
+-- Example listener for incoming admin remote events:
+-- _G.Remote.Event:Connect(function(packet)
+--     print(packet.event, packet.username, table.unpack(packet.args))
+-- end)
