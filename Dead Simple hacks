@@ -8,7 +8,7 @@ local Camera = workspace.CurrentCamera
 
 local LocalPlayer = Players.LocalPlayer
 
--- // Chat Function with Debounce
+-- // Chat Function  Debounce 
 local lastCommandTime = 0
 local function sendCommand(message)
 	if tick() - lastCommandTime < 0.25 then return end -- Prevents chat flood limits
