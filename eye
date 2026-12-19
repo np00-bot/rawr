@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ROBLOX DYNAMIC CLIENT SHADER & ENVIRONMENT OPTIMIZER
--- Seamlessly transitions: Morning -> Pandora (8-11) -> Day -> Sunset -> Night
+-- Seamlessly transitions: Morning -> Pandora (8-11) -> Day -> Sunset -> Nigh
 -- =====================================================================
 if _G.ShaderAxecuted then return end
 _G.ShaderAxecuted = true
