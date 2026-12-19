@@ -1,4 +1,5 @@
 --!strict
+
 if _G.GlobalChat then
 	return
 end
@@ -10,119 +11,68 @@ local TextChatService = game:GetService("TextChatService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local ChatService = game:GetService("Chat")
-local RemoteEvent: BindableEvent = (_G.Remote :: BindableEvent?) or Instance.new("BindableEvent")
-_G.Remote = RemoteEvent
+
 local LocalPlayer = Players.LocalPlayer
 
-local Config = {
-	Endpoint = _G.s,
-	Room = "GLOBAL",
-	MaxMessageLength = 200,
-	ReconnectSeconds = 3,
-	Hotkey = Enum.KeyCode.Semicolon,
-	AllowlistUrl = "https://pastebin.com/raw/bad141Vc",
-	AllowlistRefreshSeconds = 60,
-	Palette = {
-		Bg = Color3.fromRGB(14, 16, 20),
-		Surface = Color3.fromRGB(24, 28, 35),
-		Border = Color3.fromRGB(52, 58, 70),
-		Text = Color3.fromRGB(242, 245, 248),
-		Muted = Color3.fromRGB(148, 156, 168),
+local RemoteBus: BindableEvent = (_G.Remote :: BindableEvent?) or Instance.new("BindableEvent")
+_G.Remote = RemoteBus
+
+local Settings = {
+	wsEndpoint = _G.s :: string?,
+	maxChars = 200,
+	retryDelay = 3,
+	focusKey = Enum.KeyCode.Semicolon,
+	allowlistUrl = "https://pastebin.com/raw/bad141Vc",
+	allowlistTtl = 60,
+	seenCap = 512,
+	colors = {
+		panel = Color3.fromRGB(14, 16, 20),
+		tile = Color3.fromRGB(24, 28, 35),
+		stroke = Color3.fromRGB(52, 58, 70),
+		ink = Color3.fromRGB(242, 245, 248),
+		sub = Color3.fromRGB(148, 156, 168),
 	},
-	Roles = {
-		Owner = { ["nothing_sam00"] = true },
-		Admin = { ["mob_one0"] = true },
-		VIP = {},
-	},
+	badges = {
+		nothing_sam00 = "<font color='#FF5A5F'>[Owner]</font> ",
+		mob_one0 = "<font color='#4EA8FF'>[Admin]</font> ",
+	} :: { [string]: string },
 }
 
-local Emojis = {"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗","😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲","🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜","🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️","🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱","🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞","😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨","😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩","😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒","🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡","😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚","🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉","🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿","😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖","💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋","🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏","👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️","🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕","💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️","👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈","🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃","🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬"}
+local EMOJI_BANK = {
+	"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗","😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲","🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜","🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️","🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱","🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞","😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨","😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩","😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒","🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡","😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚","🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉","🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿","😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖","💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋","🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏","👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️","🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕","💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️","👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈","🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃","🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬",
+}
 
--- Helpers
-local function getWebSocket(): any
-	local env = (getgenv and getgenv()) or (_G :: any)
+-- Executor capability resolution
+local function runtimeEnv(): any
+	return (getgenv and getgenv()) or (_G :: any)
+end
+
+local function resolveSocketApi(): any
+	local env = runtimeEnv()
 	return env.WebSocket or env.websocket or (WebSocket :: any)
 end
 
-local function getHttpGet(): ((string) -> string)?
-	local env = (getgenv and getgenv()) or (_G :: any)
+local function resolveFetcher(): ((string) -> string)?
+	local env = runtimeEnv()
 	if type(env.httpget) == "function" then
 		return env.httpget
 	end
 	if type(game.HttpGet) == "function" then
-		return function(url: string)
-			return game:HttpGet(url)
+		return function(targetUrl: string): string
+			return game:HttpGet(targetUrl)
 		end
 	end
 	return nil
 end
 
-local function getLoadstring(): ((string) -> (() -> any)?)?
-	local env = (getgenv and getgenv()) or (_G :: any)
-	if type(env.loadstring) == "function" then
-		return env.loadstring
-	end
-	return nil
+local function resolveCompiler(): ((string) -> (() -> any)?)?
+	local env = runtimeEnv()
+	return if type(env.loadstring) == "function" then env.loadstring else nil
 end
 
-local AllowlistCache = {
-	users = {} :: { [string]: boolean },
-	fetchedAt = 0,
-	loadedOnce = false,
-}
-
-local function refreshAllowlist(force: boolean?): boolean
-	local now = os.clock()
-	if not force and AllowlistCache.loadedOnce and (now - AllowlistCache.fetchedAt) < Config.AllowlistRefreshSeconds then
-		return true
-	end
-
-	local httpGet = getHttpGet()
-	if not httpGet then
-		return AllowlistCache.loadedOnce
-	end
-
-	local ok, body = pcall(httpGet, Config.AllowlistUrl)
-	if not ok or type(body) ~= "string" then
-		return AllowlistCache.loadedOnce
-	end
-
-	local nextUsers: { [string]: boolean } = {}
-	for line in body:gmatch("[^\r\n]+") do
-		local cleaned = line:gsub("^%s+", ""):gsub("%s+$", ""):lower()
-		if cleaned ~= "" and not cleaned:match("^#") and not cleaned:match("^%-%-") then
-			nextUsers[cleaned] = true
-		end
-	end
-
-	AllowlistCache.users = nextUsers
-	AllowlistCache.fetchedAt = now
-	AllowlistCache.loadedOnce = true
-	return true
-end
-
-local function isVerifiedUsername(username: string): boolean
-	local lower = string.lower(username)
-	refreshAllowlist(false)
-	if AllowlistCache.loadedOnce then
-		return AllowlistCache.users[lower] == true
-	end
-	-- Fallback if Pastebin is unreachable on first run
-	return Config.Roles.Owner[lower] == true
-		or Config.Roles.Admin[lower] == true
-		or Config.Roles.VIP[lower] == true
-end
-
-local function make<T>(className: string, props: { [string]: any }): T
-	local inst = Instance.new(className)
-	for k, v in pairs(props) do
-		(inst :: any)[k] = v
-	end
-	return (inst :: any) :: T
-end
-
-local function escapeXml(text: string): string
-	return text
+-- Formatting & XML escaping
+local function xmlEscape(raw: string): string
+	return raw
 		:gsub("&", "&amp;")
 		:gsub("<", "&lt;")
 		:gsub(">", "&gt;")
@@ -130,227 +80,105 @@ local function escapeXml(text: string): string
 		:gsub("'", "&apos;")
 end
 
-local function roleBadge(username: string): string
-	local lower = string.lower(username)
-	if Config.Roles.Owner[lower] then
-		return "<font color='#FF5A5F'>[Owner]</font> "
+local function hueColorHex(name: string): string
+	local acc = 0
+	for i = 1, #name do
+		acc = (acc * 31 + string.byte(name, i)) % 360
 	end
-	if Config.Roles.Admin[lower] then
-		return "<font color='#4EA8FF'>[Admin]</font> "
-	end
-	if Config.Roles.VIP[lower] then
-		return "<font color='#FFD166'>[VIP]</font> "
-	end
-	return ""
+	local c = Color3.fromHSV(acc / 360, 0.55, 0.98)
+	return string.format("#%02X%02X%02X", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
 end
 
-local function nameHex(username: string): string
-	local seed = 0
-	for i = 1, #username do
-		seed = (seed * 31 + string.byte(username, i)) % 360
+local function buildAuthorText(username: string, displayName: string?): string
+	local member = Players:FindFirstChild(username)
+	local shown = displayName
+	if (not shown or shown == "") and member then
+		shown = member.DisplayName
 	end
-	local color = Color3.fromHSV(seed / 360, 0.55, 0.98)
-	return string.format(
-		"#%02X%02X%02X",
-		math.floor(color.R * 255),
-		math.floor(color.G * 255),
-		math.floor(color.B * 255)
-	)
-end
-
-local function formatAuthorLabel(username: string, displayName: string?): string
-	local player = Players:FindFirstChild(username)
-	local resolvedDisplay = displayName
-	if (not resolvedDisplay or resolvedDisplay == "") and player then
-		resolvedDisplay = player.DisplayName
-	end
-	if resolvedDisplay and resolvedDisplay ~= "" and resolvedDisplay ~= username then
-		return `💬{resolvedDisplay} :`
+	if shown and shown ~= "" and shown ~= username then
+		return `💬{shown} :`
 	end
 	return `💬{username}`
 end
 
--- UI Construction
-local parentGui: Instance = (gethui and gethui()) or game:GetService("CoreGui")
-local existing = parentGui:FindFirstChild("GeminiGlobalChatGui")
-if existing then
-	pcall(function() existing:Destroy() end)
-end
+-- Remote allowlist state
+local Allowlist = {
+	names = {} :: { [string]: boolean },
+	syncedAt = -math.huge,
+	ready = false,
+}
 
-local Gui = make("ScreenGui", {
-	Name = "GeminiGlobalChatGui",
-	ResetOnSpawn = false,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	Parent = parentGui,
-}) :: ScreenGui
-
-local Bar = make("Frame", {
-	Name = "Bar",
-	Size = UDim2.fromOffset(250, 30),
-	Position = UDim2.new(0, 10, 1, -20),
-	BackgroundColor3 = Config.Palette.Bg,
-	BackgroundTransparency = 0.06,
-	BorderSizePixel = 0,
-	Active = true,
-	Parent = Gui,
-}) :: Frame
-make("UICorner", { CornerRadius = UDim.new(0, 10), Parent = Bar })
-make("UIStroke", { Color = Config.Palette.Border, Thickness = 1, Parent = Bar })
-
-local DragHandle = make("TextButton", {
-	Name = "Drag",
-	Size = UDim2.new(0, 25, 1, 0),
-	BackgroundTransparency = 1,
-	Text = "💬",
-	TextSize = 13,
-	Font = Enum.Font.GothamBold,
-	TextColor3 = Config.Palette.Text,
-	Parent = Bar,
-}) :: TextButton
-
-local Input = make("TextBox", {
-	Name = "Input",
-	Size = UDim2.new(1, -74, 1, 0),
-	Position = UDim2.fromOffset(36, 0),
-	BackgroundTransparency = 1,
-	ClearTextOnFocus = false,
-	Text = "",
-	PlaceholderText = "Global chat (; to focus)...",
-	PlaceholderColor3 = Config.Palette.Muted,
-	TextColor3 = Config.Palette.Text,
-	TextSize = 14,
-	Font = Enum.Font.GothamMedium,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = Bar,
-}) :: TextBox
-
-local EmojiToggle = make("TextButton", {
-	Name = "EmojiToggle",
-	Size = UDim2.new(0, 30, 1, 0),
-	Position = UDim2.new(1, -34, 0, 0),
-	BackgroundTransparency = 1,
-	Text = "😝",
-	TextSize = 20,
-	Font = Enum.Font.Gotham,
-	TextColor3 = Config.Palette.Muted,
-	Parent = Bar,
-}) :: TextButton
-
-local Picker = make("Frame", {
-	Name = "EmojiPicker",
-	Size = UDim2.fromOffset(264, 192),
-	Position = UDim2.new(0, 16, 1, -260),
-	BackgroundColor3 = Config.Palette.Bg,
-	BorderSizePixel = 0,
-	Visible = false,
-	Parent = Gui,
-}) :: Frame
-make("UICorner", { CornerRadius = UDim.new(0, 10), Parent = Picker })
-make("UIStroke", { Color = Config.Palette.Border, Thickness = 1, Parent = Picker })
-
-local PickerScroll = make("ScrollingFrame", {
-	Size = UDim2.new(1, -12, 1, -12),
-	Position = UDim2.fromOffset(6, 6),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 3,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.fromOffset(0, 0),
-	Parent = Picker,
-}) :: ScrollingFrame
-
-make("UIGridLayout", {
-	CellSize = UDim2.fromOffset(38, 38),
-	CellPadding = UDim2.fromOffset(3, 3),
-	Parent = PickerScroll,
-})
-
-for _, emoji in ipairs(Emojis) do
-	local btn = make("TextButton", {
-		Size = UDim2.fromOffset(38, 38),
-		BackgroundColor3 = Config.Palette.Surface,
-		Text = emoji,
-		TextSize = 21,
-		Font = Enum.Font.Gotham,
-		Parent = PickerScroll,
-	}) :: TextButton
-	make("UICorner", { CornerRadius = UDim.new(0, 6), Parent = btn })
-	btn.MouseButton1Click:Connect(function()
-		Input.Text ..= emoji
-		Input:CaptureFocus()
-		Picker.Visible = false
-	end)
-end
-
-EmojiToggle.MouseButton1Click:Connect(function()
-	Picker.Visible = not Picker.Visible
-end)
-
--- Dragging (Mouse + Touch)
-do
-	local dragging = false
-	local dragOrigin = Vector3.zero
-	local barOrigin = Bar.Position
-
-	DragHandle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragOrigin = input.Position
-			barOrigin = Bar.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local delta = input.Position - dragOrigin
-			Bar.Position = UDim2.new(
-				barOrigin.X.Scale,
-				barOrigin.X.Offset + delta.X,
-				barOrigin.Y.Scale,
-				barOrigin.Y.Offset + delta.Y
-			)
-		end
-	end)
-end
-
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Config.Hotkey then
-		task.defer(function()
-			if Gui.Parent then
-				Input:CaptureFocus()
-			end
-		end)
+local function syncAllowlist(forceRefresh: boolean?): boolean
+	local now = os.clock()
+	if not forceRefresh and Allowlist.ready and (now - Allowlist.syncedAt) < Settings.allowlistTtl then
+		return true
 	end
-end)
 
--- Chat Rendering
-local function renderChat(username: string, displayName: string?, message: string)
-	local label = formatAuthorLabel(username, displayName)
-	local safeLabel = escapeXml(label)
-	local safeMsg = escapeXml(message)
-	local line = string.format(
+	local fetch = resolveFetcher()
+	if not fetch then
+		return Allowlist.ready
+	end
+
+	local ok, payload = pcall(fetch, Settings.allowlistUrl)
+	if not ok or type(payload) ~= "string" then
+		return Allowlist.ready
+	end
+
+	local parsed: { [string]: boolean } = {}
+	for line in payload:gmatch("[^\r\n]+") do
+		local entry = line:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+		if entry ~= "" and not entry:match("^#") and not entry:match("^%-%-") then
+			parsed[entry] = true
+		end
+	end
+
+	Allowlist.names = parsed
+	Allowlist.syncedAt = now
+	Allowlist.ready = true
+	return true
+end
+
+local function isTrustedSender(username: string): boolean
+	local key = string.lower(username)
+	syncAllowlist(false)
+	if Allowlist.ready then
+		return Allowlist.names[key] == true
+	end
+	return Settings.badges[key] ~= nil
+end
+
+-- Instance helper
+local function spawnInstance<T>(className: string, properties: { [string]: any }): T
+	local obj = Instance.new(className)
+	for prop, val in pairs(properties) do
+		(obj :: any)[prop] = val
+	end
+	return (obj :: any) :: T
+end
+
+-- Chat output (TextChatService preferred, legacy Chat fallback)
+local function postChatLine(username: string, displayName: string?, text: string)
+	local lower = string.lower(username)
+	local badge = Settings.badges[lower] or ""
+	local author = buildAuthorText(username, displayName)
+	local formatted = string.format(
 		"%s<font color='%s'><b>%s</b></font>: <font color='#FFE66D'>%s</font>",
-		roleBadge(username),
-		nameHex(username),
-		safeLabel,
-		safeMsg
+		badge,
+		hueColorHex(username),
+		xmlEscape(author),
+		xmlEscape(text)
 	)
 
 	local channels = TextChatService:FindFirstChild("TextChannels")
-	local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
-	if channel and (channel :: any).DisplaySystemMessage then
+	local targetChannel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
+	if targetChannel and (targetChannel :: any).DisplaySystemMessage then
 		pcall(function()
-			(channel :: any):DisplaySystemMessage(line)
+			(targetChannel :: any):DisplaySystemMessage(formatted)
 		end)
 	else
 		pcall(function()
 			StarterGui:SetCore("ChatMakeSystemMessage", {
-				Text = `{label}: {message}`,
+				Text = `{author}: {text}`,
 				Color = Color3.fromRGB(255, 230, 109),
 				Font = Enum.Font.GothamMedium,
 				FontSize = Enum.FontSize.Size18,
@@ -359,237 +187,407 @@ local function renderChat(username: string, displayName: string?, message: strin
 	end
 
 	local player = Players:FindFirstChild(username)
-	local character = player and player.Character
-	if character then
+	local char = player and player.Character
+	if char then
 		pcall(function()
 			if channels then
-				TextChatService:DisplayBubble(character, message)
+				TextChatService:DisplayBubble(char, text)
 			else
-				local head = character:FindFirstChild("Head")
+				local head = char:FindFirstChild("Head")
 				if head then
-					ChatService:Chat(head, message, Enum.ChatColor.White)
+					ChatService:Chat(head, text, Enum.ChatColor.White)
 				end
 			end
 		end)
 	end
 end
 
--- WebSocket Client
-local Client = {
-	socket = nil :: any,
-	connected = false,
-	stopping = false,
-	joinSent = false,
-	seen = {} :: { [string]: boolean },
+-- Floating input bar + emoji drawer
+local function mountOverlay()
+	local host: Instance = (gethui and gethui()) or game:GetService("CoreGui")
+	local stale = host:FindFirstChild("GeminiGlobalChatGui")
+	if stale then
+		pcall(function()
+			stale:Destroy()
+		end)
+	end
+
+	local screenGui = spawnInstance("ScreenGui", {
+		Name = "GeminiGlobalChatGui",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = host,
+	}) :: ScreenGui
+
+	local bar = spawnInstance("Frame", {
+		Name = "Bar",
+		Size = UDim2.fromOffset(250, 30),
+		Position = UDim2.new(0, 10, 1, -20),
+		BackgroundColor3 = Settings.colors.panel,
+		BackgroundTransparency = 0.06,
+		BorderSizePixel = 0,
+		Active = true,
+		Parent = screenGui,
+	}) :: Frame
+	spawnInstance("UICorner", { CornerRadius = UDim.new(0, 10), Parent = bar })
+	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = bar })
+
+	local grip = spawnInstance("TextButton", {
+		Name = "Drag",
+		Size = UDim2.new(0, 25, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "💬",
+		TextSize = 13,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = Settings.colors.ink,
+		Parent = bar,
+	}) :: TextButton
+
+	local box = spawnInstance("TextBox", {
+		Name = "Input",
+		Size = UDim2.new(1, -74, 1, 0),
+		Position = UDim2.fromOffset(36, 0),
+		BackgroundTransparency = 1,
+		ClearTextOnFocus = false,
+		Text = "",
+		PlaceholderText = "Global chat (; to focus)...",
+		PlaceholderColor3 = Settings.colors.sub,
+		TextColor3 = Settings.colors.ink,
+		TextSize = 14,
+		Font = Enum.Font.GothamMedium,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = bar,
+	}) :: TextBox
+
+	local emojiBtn = spawnInstance("TextButton", {
+		Name = "EmojiToggle",
+		Size = UDim2.new(0, 30, 1, 0),
+		Position = UDim2.new(1, -34, 0, 0),
+		BackgroundTransparency = 1,
+		Text = "😝",
+		TextSize = 20,
+		Font = Enum.Font.Gotham,
+		TextColor3 = Settings.colors.sub,
+		Parent = bar,
+	}) :: TextButton
+
+	local drawer = spawnInstance("Frame", {
+		Name = "EmojiPicker",
+		Size = UDim2.fromOffset(264, 192),
+		Position = UDim2.new(0, 16, 1, -260),
+		BackgroundColor3 = Settings.colors.panel,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = screenGui,
+	}) :: Frame
+	spawnInstance("UICorner", { CornerRadius = UDim.new(0, 10), Parent = drawer })
+	spawnInstance("UIStroke", { Color = Settings.colors.stroke, Thickness = 1, Parent = drawer })
+
+	local gridScroll = spawnInstance("ScrollingFrame", {
+		Size = UDim2.new(1, -12, 1, -12),
+		Position = UDim2.fromOffset(6, 6),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.fromOffset(0, 0),
+		Parent = drawer,
+	}) :: ScrollingFrame
+
+	spawnInstance("UIGridLayout", {
+		CellSize = UDim2.fromOffset(38, 38),
+		CellPadding = UDim2.fromOffset(3, 3),
+		Parent = gridScroll,
+	})
+
+	for _, glyph in ipairs(EMOJI_BANK) do
+		local tile = spawnInstance("TextButton", {
+			Size = UDim2.fromOffset(38, 38),
+			BackgroundColor3 = Settings.colors.tile,
+			Text = glyph,
+			TextSize = 21,
+			Font = Enum.Font.Gotham,
+			Parent = gridScroll,
+		}) :: TextButton
+		spawnInstance("UICorner", { CornerRadius = UDim.new(0, 6), Parent = tile })
+		tile.MouseButton1Click:Connect(function()
+			box.Text ..= glyph
+			pcall(function()
+				box:CaptureFocus()
+			end)
+			drawer.Visible = false
+		end)
+	end
+
+	emojiBtn.MouseButton1Click:Connect(function()
+		drawer.Visible = not drawer.Visible
+	end)
+
+	local activeDrag = false
+	local pointerStart = Vector3.zero
+	local barStart = bar.Position
+
+	grip.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			activeDrag = true
+			pointerStart = input.Position
+			barStart = bar.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					activeDrag = false
+				end
+			end)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		if activeDrag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - pointerStart
+			bar.Position = UDim2.new(barStart.X.Scale, barStart.X.Offset + delta.X, barStart.Y.Scale, barStart.Y.Offset + delta.Y)
+		end
+	end)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if not gameProcessed and input.KeyCode == Settings.focusKey then
+			task.defer(function()
+				if screenGui.Parent then
+					pcall(function()
+						box:CaptureFocus()
+					end)
+				end
+			end)
+		end
+	end)
+
+	return screenGui, box
+end
+
+local OverlayGui, ChatBox = mountOverlay()
+
+-- Bounded duplicate tracker + WebSocket session
+local Session = {
+	ws = nil :: any,
+	open = false,
+	disposed = false,
+	announced = false,
+	seenSet = {} :: { [string]: boolean },
+	seenOrder = {} :: { string },
 }
 
-function Client:close()
-	self.connected = false
-	local current = self.socket
-	self.socket = nil
+local function markSeen(id: string): boolean
+	if Session.seenSet[id] then
+		return false
+	end
+	Session.seenSet[id] = true
+	table.insert(Session.seenOrder, id)
+	if #Session.seenOrder > Settings.seenCap then
+		local evicted = table.remove(Session.seenOrder, 1)
+		if evicted then
+			Session.seenSet[evicted] = nil
+		end
+	end
+	return true
+end
+
+local function disconnectSocket()
+	Session.open = false
+	local current = Session.ws
+	Session.ws = nil
 	if current then
-		pcall(function() current:Close() end)
+		pcall(function()
+			current:Close()
+		end)
 	end
 end
 
-function Client:handleItem(item: any)
-	if type(item) ~= "table" then
-		return
-	end
-	local user = item.username or item.user or item.u
-	local displayName = item.displayName or item.display_name or item.d
-	local msg = item.message or item.m or item.text
-	if type(user) ~= "string" or type(msg) ~= "string" then
-		return
-	end
-	if item.id ~= nil then
-		local id = tostring(item.id)
-		if self.seen[id] then
-			return
-		end
-		self.seen[id] = true
-	end
-	renderChat(user, if type(displayName) == "string" then displayName else nil, msg)
-end
-
-function Client:handleFrame(raw: any)
-	local ok, packet = pcall(HttpService.JSONDecode, HttpService, tostring(raw))
-	if not ok or type(packet) ~= "table" then
-		return
-	end
-	if packet.type == "history" and type(packet.messages) == "table" then
-		for _, item in ipairs(packet.messages) do
-			self:handleItem(item)
-		end
-	elseif packet.type == "message" and type(packet.message) == "table" then
-		self:handleItem(packet.message)
-	elseif packet.type == "remote" then
-		local eventName = packet.event
-		local sender = packet.username
-		local args = if type(packet.args) == "table" then packet.args else {}
-		if type(eventName) == "string" and type(sender) == "string" then
-			if not isVerifiedUsername(sender) then
-				warn("[GeminiChat] Rejected unverified remote sender:", sender)
-				return
-			end
-			RemoteEvent:Fire(eventName, sender, args)
-		end
-	elseif packet.type == "error" and type(packet.error) == "string" then
-		warn("[GeminiChat] Server error:", packet.error)
-	end
-end
-
-function Client:send(text: string): boolean
-	if not self.connected or not self.socket then
+local function transmit(text: string): boolean
+	if not Session.open or not Session.ws then
 		warn("[GeminiChat] Not connected.")
 		return false
 	end
-
-	local cleaned = text:gsub("^%s+", ""):gsub("%s+$", "")
-	if cleaned == "" then
+	local trimmed = text:gsub("^%s+", ""):gsub("%s+$", "")
+	if trimmed == "" then
 		return false
 	end
-	if #cleaned > Config.MaxMessageLength then
-		cleaned = string.sub(cleaned, 1, Config.MaxMessageLength)
+	if #trimmed > Settings.maxChars then
+		trimmed = string.sub(trimmed, 1, Settings.maxChars)
 	end
 
-	local payload = HttpService:JSONEncode({
+	local encoded = HttpService:JSONEncode({
 		type = "send",
 		displayName = if LocalPlayer then LocalPlayer.DisplayName else nil,
-		message = cleaned,
+		message = trimmed,
 	})
 
 	local ok, err = pcall(function()
-		self.socket:Send(payload)
+		Session.ws:Send(encoded)
 	end)
 	if not ok then
 		warn("[GeminiChat] Send failed:", err)
-		self:close()
+		disconnectSocket()
 		return false
 	end
 	return true
 end
 
-
-
-function Client:announceJoinIfNeeded()
-	if self.joinSent or not self.connected or not LocalPlayer then
+local function ingestMessage(entry: any)
+	if type(entry) ~= "table" then
 		return
 	end
-	local joinMsg = `⭐(@{LocalPlayer.Name}) joined!⭐`
-	if self:send(joinMsg) then
-		self.joinSent = true
+	local user = entry.username or entry.user or entry.u
+	local displayName = entry.displayName or entry.display_name or entry.d
+	local body = entry.message or entry.m or entry.text
+	if type(user) ~= "string" or type(body) ~= "string" then
+		return
+	end
+	if entry.id ~= nil and not markSeen(tostring(entry.id)) then
+		return
+	end
+	postChatLine(user, if type(displayName) == "string" then displayName else nil, body)
+end
+
+local function handlePacket(rawFrame: any)
+	local ok, frame = pcall(HttpService.JSONDecode, HttpService, tostring(rawFrame))
+	if not ok or type(frame) ~= "table" then
+		return
+	end
+
+	local kind = frame.type
+	if kind == "history" and type(frame.messages) == "table" then
+		for _, item in ipairs(frame.messages) do
+			ingestMessage(item)
+		end
+	elseif kind == "message" and type(frame.message) == "table" then
+		ingestMessage(frame.message)
+	elseif kind == "remote" then
+		local eventName = frame.event
+		local sender = frame.username
+		local args = if type(frame.args) == "table" then frame.args else {}
+		if type(eventName) == "string" and type(sender) == "string" then
+			if not isTrustedSender(sender) then
+				warn("[GeminiChat] Rejected unverified remote sender:", sender)
+				return
+			end
+			RemoteBus:Fire(eventName, sender, args)
+		end
+	elseif kind == "error" and type(frame.error) == "string" then
+		warn("[GeminiChat] Server error:", frame.error)
 	end
 end
 
-function Client:connect(): boolean
-	local wsApi = getWebSocket()
+local function openSocket(): boolean
+	if type(Settings.wsEndpoint) ~= "string" or Settings.wsEndpoint == "" then
+		warn("[GeminiChat] Missing _G.s endpoint.")
+		return false
+	end
+	local wsApi = resolveSocketApi()
 	if not wsApi or type(wsApi.connect) ~= "function" then
-		warn("[GeminiChat] WebSocket.connect unavailable in this runtime.")
+		warn("[GeminiChat] WebSocket.connect unavailable.")
 		return false
 	end
 
 	local username = if LocalPlayer then LocalPlayer.Name else "Player"
-	local url = `{Config.Endpoint}?username={HttpService:UrlEncode(username)}`
+	local url = `{Settings.wsEndpoint}?username={HttpService:UrlEncode(username)}`
 
-	local ok, socket = pcall(function()
+	local ok, sock = pcall(function()
 		return wsApi.connect(url)
 	end)
-	if not ok or not socket then
-		warn("[GeminiChat] Connect failed:", socket)
+	if not ok or not sock then
+		warn("[GeminiChat] Connect failed:", sock)
 		return false
 	end
 
-	self.socket = socket
-	self.connected = true
+	Session.ws = sock
+	Session.open = true
 
 	pcall(function()
-		socket.OnMessage:Connect(function(raw: any)
-			if self.socket == socket then
-				self:handleFrame(raw)
+		sock.OnMessage:Connect(function(payload: any)
+			if Session.ws == sock then
+				handlePacket(payload)
 			end
 		end)
 	end)
 	pcall(function()
-		socket.OnClose:Connect(function()
-			if self.socket == socket then
-				self.connected = false
+		sock.OnClose:Connect(function()
+			if Session.ws == sock then
+				Session.open = false
 			end
 		end)
 	end)
 
 	task.defer(function()
-		self:announceJoinIfNeeded()
+		if not Session.announced and Session.open and LocalPlayer then
+			if transmit(`⭐(@{LocalPlayer.Name}) joined!⭐`) then
+				Session.announced = true
+			end
+		end
 	end)
 
 	return true
 end
 
--- _G.Remote listener
-RemoteEvent.Event:Connect(function(eventName: any, username: any, args: any)
-	if eventName ~= "load" then
-		return
-	end
-	if type(username) ~= "string" or not isVerifiedUsername(username) then
+-- Remote "load" handler (allowlisted Pastebin execution)
+RemoteBus.Event:Connect(function(eventName: any, sender: any, args: any)
+	if eventName ~= "load" or type(sender) ~= "string" or not isTrustedSender(sender) then
 		return
 	end
 
-	local pasteId = if type(args) == "table" then args[1] else args
-	if type(pasteId) ~= "string" or not pasteId:match("^[%w_-]+$") then
-		warn("[GeminiChat] Invalid pastebin id for load:", tostring(pasteId))
+	local pasteKey = if type(args) == "table" then args[1] else args
+	if type(pasteKey) ~= "string" or not pasteKey:match("^[%w_-]+$") then
+		warn("[GeminiChat] Invalid pastebin id:", tostring(pasteKey))
 		return
 	end
 
-	local httpGet = getHttpGet()
-	local loader = getLoadstring()
-	if not httpGet or not loader then
-		warn("[GeminiChat] HttpGet or loadstring unavailable.")
+	local fetch = resolveFetcher()
+	local compile = resolveCompiler()
+	if not fetch or not compile then
+		warn("[GeminiChat] Fetcher or loadstring missing.")
 		return
 	end
 
 	task.spawn(function()
-		local url = "https://pastebin.com/raw/" .. pasteId
-		local okFetch, code = pcall(httpGet, url)
-		if not okFetch or type(code) ~= "string" then
-			warn("[GeminiChat] Failed to fetch pastebin:", url, code)
+		local url = "https://pastebin.com/raw/" .. pasteKey
+		local okFetch, src = pcall(fetch, url)
+		if not okFetch or type(src) ~= "string" then
+			warn("[GeminiChat] Fetch failed:", url, src)
 			return
 		end
 
-		local fn, compileErr = loader(code)
-		if not fn then
-			warn("[GeminiChat] Loadstring compile error:", compileErr)
+		local chunk, compileErr = compile(src)
+		if not chunk then
+			warn("[GeminiChat] Compile error:", compileErr)
 			return
 		end
 
-		local okRun, runErr = pcall(fn)
+		local okRun, runErr = pcall(chunk)
 		if not okRun then
-			warn("[GeminiChat] Loaded script error:", runErr)
+			warn("[GeminiChat] Runtime error:", runErr)
 		end
 	end)
 end)
 
-Input.FocusLost:Connect(function(enterPressed)
-	if not enterPressed then
+ChatBox.FocusLost:Connect(function(submitted: boolean)
+	if not submitted then
 		return
 	end
-	local text = Input.Text
-	Input.Text = ""
-	Client:send(text)
+	local draft = ChatBox.Text
+	ChatBox.Text = ""
+	transmit(draft)
 end)
 
 task.spawn(function()
-	refreshAllowlist(true)
-	while not Client.stopping and Gui.Parent do
-		if not Client.connected then
-			Client:connect()
+	syncAllowlist(true)
+	while not Session.disposed and OverlayGui.Parent do
+		if not Session.open then
+			openSocket()
 		end
-		task.wait(Config.ReconnectSeconds)
+		task.wait(Settings.retryDelay)
 	end
 end)
 
-Gui.Destroying:Connect(function()
-	Client.stopping = true
-	Client:close()
+OverlayGui.Destroying:Connect(function()
+	Session.disposed = true
+	disconnectSocket()
 	_G.GlobalChat = nil
 	_G.GeminiGlobalChat = nil
 end)
