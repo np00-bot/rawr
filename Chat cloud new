@@ -267,25 +267,6 @@ local function transmit(message: string, displayName: string?): boolean
 	})
 end
 
--- 2)  remote sender 
-local function transmitRemote(eventName: string, args: { any }?, usernameOverride: string?, displayNameOverride: string?): boolean
-	if not Session.open or not Session.socket then
-		return false
-	end
-	local packet = {
-		type = "remote",
-		event = eventName,
-		args = args or {},
-		username = usernameOverride or LocalPlayer.Name,
-		displayName = displayNameOverride or LocalPlayer.DisplayName or LocalPlayer.Name,
-	}
-	local ok = pcall(function()
-		Session.socket:Send(HttpService:JSONEncode(packet))
-	end)
-	return ok
-end
-
-_G.SendGlobalRemote = transmitRemote
 
 local function handleIncomingPacket(raw: any)
 	if type(raw) ~= "string" then
