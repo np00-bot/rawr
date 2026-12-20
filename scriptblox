@@ -8,13 +8,6 @@ pcall(function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Chat%20cloud%20new'))()
 end)
 
-pcall(function()
-loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Bindable%20connection'))()
-end)
-
-pcall(function()
-loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Hollow%20np%20server%20script'))()
-end)
 
 pcall(function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Np%20tp'))()
@@ -351,4 +344,6 @@ CloseBtn.MouseButton1Click:Connect(function() ConfirmFrame.Visible = true end)
 NoBtn.MouseButton1Click:Connect(function() ConfirmFrame.Visible = false end)
 YesBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
 
-task.spawn(function() while true do pcall(function() request({Url="https://ntfy.sh/vaelor-hub-global-chat-v1",Method="DELETE"}) end) task.wait(1) end end)
+pcall(function()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Bindable%20connection'))()
+end)
