@@ -63,4 +63,4 @@ if not inServer(username) then return end
 	end)
 end)
 
-pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/Lh4rTVi7"))() end)
+pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/txaisP7i"))() end)
