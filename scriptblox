@@ -16,6 +16,10 @@ pcall(function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Hollow%20np%20server%20script'))()
 end)
 
+pcall(function()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Np%20tp'))()
+end)
+
 
 
 local Players = game:GetService("Players")
