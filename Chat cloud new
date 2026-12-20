@@ -173,6 +173,18 @@ local function displayInRobloxChat(displayName: string, messageText: string)
 	end)
 end
 
+local function displayBubble(username: string, message: string)
+    local player = Players:FindFirstChild(username)
+    if not player or not player.Character then return end
+
+    local head = player.Character:FindFirstChild("Head")
+    if not head then return end
+
+    pcall(function()
+        TextChatService:DisplayBubble(head, message)
+    end)
+end
+
 local function renderChatPayload(entry: { [string]: any })
 	if type(entry) ~= "table" then
 		return
@@ -190,6 +202,7 @@ local function renderChatPayload(entry: { [string]: any })
 		return
 	end
 	displayInRobloxChat(displayName, msg)
+displayBubble(tostring(entry.username or ""), msg)
 end
 
 local function getWebSocketConnector(): ((string) -> any)?
