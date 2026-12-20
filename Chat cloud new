@@ -1,276 +1,108 @@
 
 --!strict
---==============================================================
--- NOTHING PANEL | GLOBAL CHAT
--- HEAVY DEBUG EDITION
--- WebSocket + HTTP Fallback + Visual Sync + Emoji UI
---==============================================================
 
-local DEBUG = true
-local DEBUG_VERBOSE = true
-local DEBUG_TAG = "[NP GLOBAL CHAT]"
+if _G.Pineapple then return end
+_G.Pineapple = true
 
-local function LOG(category: string, ...)
-	if not DEBUG then return end
-	print(
-		DEBUG_TAG,
-		os.date("%H:%M:%S"),
-		"[" .. category .. "]",
-		...
-	)
-end
+local Apple = game:GetService("Players")
+local Chair = game:GetService("HttpService")
+local Bottle = game:GetService("TextChatService")
+local Cloud = game:GetService("StarterGui")
+local Pencil = game:GetService("UserInputService")
 
-local function WARN(category: string, ...)
-	if DEBUG then
-		warn(DEBUG_TAG, os.date("%H:%M:%S"), "[WARNING][" .. category .. "]", ...)
-	end
-end
+local Mango = Apple.LocalPlayer
+if not Mango then _G.Pineapple = nil return end
 
-local function ERROR(category: string, ...)
-	warn(DEBUG_TAG, os.date("%H:%M:%S"), "[ERROR][" .. category .. "]", ...)
-end
-
-local function TRACE(category: string, ...)
-	if DEBUG and DEBUG_VERBOSE then
-		LOG(category, ...)
-	end
-end
-
-local function Safe(category: string, callback: (...any) -> ...any, ...: any)
-	local args = {...}
-	local results = table.pack(xpcall(function()
-		return callback(table.unpack(args))
-	end, debug.traceback))
-
-	if not results[1] then
-		ERROR(category, results[2])
-		return false
-	end
-
-	return true, table.unpack(results, 2, results.n)
-end
-
-LOG("BOOT", "GlobalChat debug system initialized")
-
---==============================================================
--- DUPLICATE PROTECTION
---==============================================================
-
-if _G.GlobalChat then
-	WARN("STARTUP", "Duplicate execution prevented")
+local Orange = _G.s
+if type(Orange) ~= "string" or Orange == "" then
+	_G.Pineapple = nil
 	return
 end
 
-_G.GlobalChat = true
-
---==============================================================
--- SERVICES
---==============================================================
-
-LOG("STARTUP", "Loading services")
-
-local Players = game:GetService("Players")
-local HttpService = game:GetService("HttpService")
-local TextChatService = game:GetService("TextChatService")
-local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
-
-local LocalPlayer = Players.LocalPlayer
-
-local startWait = os.clock()
-
-while not LocalPlayer and os.clock() - startWait < 10 do
-	task.wait(0.1)
-	LocalPlayer = Players.LocalPlayer
-end
-
-if not LocalPlayer then
-	ERROR("STARTUP", "LocalPlayer unavailable")
-	_G.GlobalChat = nil
-	return
-end
-
-LOG("STARTUP", "Player:", LocalPlayer.Name)
-LOG("STARTUP", "DisplayName:", LocalPlayer.DisplayName)
-LOG("STARTUP", "UserId:", LocalPlayer.UserId)
-
---==============================================================
--- CONFIGURATION
---==============================================================
-
-if type(_G.s) ~= "string" or _G.s == "" then
-	ERROR("CONFIG", "_G.s is missing or invalid")
-	_G.GlobalChat = nil
-	return
-end
-
-local WS_URL = _G.s
-
-local HTTP_BASE_URL = WS_URL
-	:gsub("^wss://", "https://")
+local Purple = Orange:gsub("^wss://", "https://")
 	:gsub("^ws://", "http://")
 	:gsub("/ws$", "")
 
-LOG("CONFIG", "WebSocket URL:", WS_URL)
-LOG("CONFIG", "HTTP URL:", HTTP_BASE_URL)
+local Lemon = {
+	Socket = nil,
+	Open = false,
+	Connecting = false,
+	Reconnecting = false,
+	Announced = false,
+	Closed = false,
+	Seen = {},
+}
 
 local Settings = {
-	focusKey = Enum.KeyCode.Semicolon,
-	reconnectDelay = 3,
-	maxMessageLength = 200,
+	Delay = 3,
+	Max = 200,
+	Key = Enum.KeyCode.Semicolon,
 
-	colors = {
-		panel = Color3.fromRGB(24, 26, 32),
-		stroke = Color3.fromRGB(60, 66, 80),
-		ink = Color3.fromRGB(240, 244, 248),
-		sub = Color3.fromRGB(150, 160, 178),
-		tile = Color3.fromRGB(36, 40, 50),
-		messageYellow = Color3.fromRGB(255, 255, 0),
-	},
+	Panel = Color3.fromRGB(24, 26, 32),
+	Stroke = Color3.fromRGB(60, 66, 80),
+	Text = Color3.fromRGB(240, 244, 248),
+	Sub = Color3.fromRGB(150, 160, 178),
+	Tile = Color3.fromRGB(36, 40, 50),
+	Yellow = Color3.fromRGB(255, 255, 0),
 }
 
---==============================================================
--- LETTER COLORS
---==============================================================
-
-local LETTER_COLORS: {[string]: Color3} = {
-	A = Color3.fromRGB(255, 89, 94),
-	B = Color3.fromRGB(255, 146, 76),
-	C = Color3.fromRGB(255, 202, 58),
-	D = Color3.fromRGB(138, 201, 38),
-	E = Color3.fromRGB(25, 130, 196),
-	F = Color3.fromRGB(106, 76, 147),
-	G = Color3.fromRGB(0, 187, 249),
-	H = Color3.fromRGB(0, 245, 212),
-	I = Color3.fromRGB(155, 93, 229),
-	J = Color3.fromRGB(241, 91, 181),
-	K = Color3.fromRGB(254, 228, 64),
-	L = Color3.fromRGB(76, 201, 240),
-	M = Color3.fromRGB(247, 37, 133),
-	N = Color3.fromRGB(67, 170, 139),
-	O = Color3.fromRGB(249, 132, 74),
-	P = Color3.fromRGB(181, 23, 158),
-	Q = Color3.fromRGB(114, 9, 183),
-	R = Color3.fromRGB(230, 57, 70),
-	S = Color3.fromRGB(42, 157, 143),
-	T = Color3.fromRGB(233, 196, 106),
-	U = Color3.fromRGB(144, 190, 109),
-	V = Color3.fromRGB(87, 117, 144),
-	W = Color3.fromRGB(243, 114, 44),
-	X = Color3.fromRGB(168, 218, 220),
-	Y = Color3.fromRGB(255, 183, 3),
-	Z = Color3.fromRGB(131, 56, 236),
+local Colors = {
+	A = Color3.fromRGB(255,89,94), B = Color3.fromRGB(255,146,76),
+	C = Color3.fromRGB(255,202,58), D = Color3.fromRGB(138,201,38),
+	E = Color3.fromRGB(25,130,196), F = Color3.fromRGB(106,76,147),
+	G = Color3.fromRGB(0,187,249), H = Color3.fromRGB(0,245,212),
+	I = Color3.fromRGB(155,93,229), J = Color3.fromRGB(241,91,181),
+	K = Color3.fromRGB(254,228,64), L = Color3.fromRGB(76,201,240),
+	M = Color3.fromRGB(247,37,133), N = Color3.fromRGB(67,170,139),
+	O = Color3.fromRGB(249,132,74), P = Color3.fromRGB(181,23,158),
+	Q = Color3.fromRGB(114,9,183), R = Color3.fromRGB(230,57,70),
+	S = Color3.fromRGB(42,157,143), T = Color3.fromRGB(233,196,106),
+	U = Color3.fromRGB(144,190,109), V = Color3.fromRGB(87,117,144),
+	W = Color3.fromRGB(243,114,44), X = Color3.fromRGB(168,218,220),
+	Y = Color3.fromRGB(255,183,3), Z = Color3.fromRGB(131,56,236),
 }
 
---==============================================================
--- EMOJI BANK
---==============================================================
 
-local EMOJI_BANK = {
-	"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗",
-	"😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲",
-	"🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜",
-	"🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️",
-	"🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱",
-	"🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞",
-	"😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨",
-	"😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩",
-	"😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒",
-	"🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡",
-	"😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚",
-	"🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉",
-	"🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿",
-	"😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖",
-	"💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋",
-	"🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏",
-	"👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️",
-	"🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕",
-	"💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️",
-	"👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈",
-	"🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃",
-	"🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬",
+local Emojis = {
+"😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗",
+"😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲",
+"🥹","😊","😌","😏","😪","🤤","😋","😛","😝","😜",
+"🤪","🥴","😔","🥺","😬","🫥","😑","😐","😶","😶‍🌫️",
+"🤐","🫡","🤔","🤫","🫢","🤭","🥱","🤗","🫣","😱",
+"🤨","🧐","😒","🙄","😮‍💨","😤","😠","😡","🤬","😞",
+"😓","😟","😥","😢","☹️","🙁","🫤","😕","😰","😨",
+"😧","😦","😮","😯","😲","😳","🤯","😖","😣","😩",
+"😫","😵","😵‍💫","🫨","🥶","🥵","🤢","🤮","🤧","🤒",
+"🤕","😷","🤥","😇","🤠","🤑","🤓","😎","🥸","🤡",
+"😈","👿","👻","🎃","💩","🤖","👽","👾","🌛","🌚",
+"🌝","☠️","👺","🔥","💯","🌟","✨","💦","💤","🎉",
+"🙈","🙊","😺","😸","😹","😻","😼","😽","🙀","😿",
+"😾","❤️","💛","💙","🤎","🖤","🩷","💘","💝","💖",
+"💗","💓","💞","💕","♥️","❣️","❤️‍🩹","💔","❤️‍🔥","💋",
+"🗣️","🧠","🫀","🫁","💀","👀","👄","🫦","👅","👏",
+"👍","👎","🫶","🙌","🤝","🤜","✊","👊","👋","✌️",
+"🤞","🫰","🤙","🤌","✋","🤘","🤏","👌","🫵","🖕",
+"💅","🙇‍♂️","🙋‍♂️","💁‍♂️","🙆‍♂️","🙅‍♂️","🤷‍♂️","🤦‍♂️",
+"👩‍❤️‍👨","🫃","💐","🌹","🥀","🌺","🌷","💧","🌈",
+"🫧","🍑","🍌","🌽","🍆","🥒","🍗","🌭","🍷","🥃",
+"🍻","☕","🚨","🗿","🎊","🎂","🎁","💍","👠","💬",
 }
 
---==============================================================
--- REMOTE EVENT BUS
---==============================================================
-
-LOG("REMOTE_BUS", "Initializing")
-
-local RemoteEventBus: BindableEvent
-
-if typeof(_G.Remote) == "Instance" and _G.Remote:IsA("BindableEvent") then
-	RemoteEventBus = _G.Remote
-	LOG("REMOTE_BUS", "Reusing existing BindableEvent")
-else
-	RemoteEventBus = Instance.new("BindableEvent")
-	LOG("REMOTE_BUS", "Created new BindableEvent")
+local function Name()
+	return Mango.DisplayName ~= "" and Mango.DisplayName or Mango.Name
 end
 
-RemoteEventBus.Name = "GlobalChatRemoteBus"
-_G.Remote = RemoteEventBus
-
-LOG("REMOTE_BUS", "Ready:", RemoteEventBus:GetFullName())
-
---==============================================================
--- SESSION
---==============================================================
-
-local Session = {
-	socket = nil :: any,
-	open = false,
-	connecting = false,
-	reconnecting = false,
-	announced = false,
-	closedIntentionally = false,
-
-	seenMessageIds = {} :: {[number]: boolean},
-}
-
---==============================================================
--- UTILITY FUNCTIONS
---==============================================================
-
-local function myName(): string
-	return LocalPlayer.DisplayName ~= ""
-		and LocalPlayer.DisplayName
-		or LocalPlayer.Name
+local function Hex(Color)
+	return string.format(
+		"#%02X%02X%02X",
+		math.round(Color.R * 255),
+		math.round(Color.G * 255),
+		math.round(Color.B * 255)
+	)
 end
 
-local function spawnInstance(className: string, props: {[string]: any}): Instance
-	TRACE("GUI", "Creating:", className)
-
-	local inst = Instance.new(className)
-
-	for k, v in pairs(props) do
-		if k ~= "Parent" then
-			local ok, err = pcall(function()
-				(inst :: any)[k] = v
-			end)
-
-			if not ok then
-				WARN("GUI", "Property assignment failed:", className, k, err)
-			end
-		end
-	end
-
-	if props.Parent then
-		inst.Parent = props.Parent
-	end
-
-	return inst
-end
-
-local function colorToHex(c: Color3): string
-	local r = math.clamp(math.round(c.R * 255), 0, 255)
-	local g = math.clamp(math.round(c.G * 255), 0, 255)
-	local b = math.clamp(math.round(c.B * 255), 0, 255)
-
-	return string.format("#%02X%02X%02X", r, g, b)
-end
-
-local function escapeRichText(str: string): string
-	return str
+local function Escape(Text)
+	return tostring(Text)
 		:gsub("&", "&amp;")
 		:gsub("<", "&lt;")
 		:gsub(">", "&gt;")
@@ -278,968 +110,548 @@ local function escapeRichText(str: string): string
 		:gsub("'", "&apos;")
 end
 
-local function getDisplayNameColor(displayName: any): Color3
-	if type(displayName) ~= "string" or displayName == "" then
-		return Settings.colors.ink
-	end
-
-	local firstChar = displayName:sub(1, 1):upper()
-
-	return LETTER_COLORS[firstChar] or Settings.colors.ink
+local function LetterColor(Value)
+	return Colors[string.upper(tostring(Value):sub(1,1))]
+		or Settings.Text
 end
 
---==============================================================
--- ROBLOX CHAT
---==============================================================
+local function InstanceNew(Class, Properties)
+	local Object = Instance.new(Class)
 
-local function getTargetTextChannel(): TextChannel?
-	local channelsFolder = TextChatService:FindFirstChild("TextChannels")
-
-	if not channelsFolder then
-		WARN("CHAT", "TextChannels folder missing")
-		return nil
-	end
-
-	local rbxGeneral = channelsFolder:FindFirstChild("RBXGeneral")
-
-	if rbxGeneral and rbxGeneral:IsA("TextChannel") then
-		return rbxGeneral
-	end
-
-	for _, child in ipairs(channelsFolder:GetChildren()) do
-		if child:IsA("TextChannel") then
-			return child
-		end
-	end
-
-	WARN("CHAT", "No TextChannel found")
-	return nil
-end
-
-local function displayInRobloxChat(displayName: string, messageText: string)
-	LOG("CHAT", "Displaying message:", displayName)
-
-	local nameColorHex = colorToHex(getDisplayNameColor(displayName))
-	local msgColorHex = colorToHex(Settings.colors.messageYellow)
-
-	local safeName = escapeRichText(displayName)
-	local safeMsg = escapeRichText(messageText)
-
-	local richText = string.format(
-		'<font color="%s">💬 %s</font> <font color="%s">: %s</font>',
-		nameColorHex,
-		safeName,
-		msgColorHex,
-		safeMsg
-	)
-
-	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-		local channel = getTargetTextChannel()
-
-		if channel then
-			local success, err = pcall(function()
-				channel:DisplaySystemMessage(richText)
+	for Key, Value in pairs(Properties) do
+		if Key ~= "Parent" then
+			pcall(function()
+				Object[Key] = Value
 			end)
-
-			if success then
-				LOG("CHAT", "DisplaySystemMessage succeeded")
-				return
-			end
-
-			ERROR("CHAT", "DisplaySystemMessage failed:", err)
 		end
 	end
 
-	LOG("CHAT", "Trying legacy chat fallback")
+	Object.Parent = Properties.Parent
+	return Object
+end
 
-	local success, err = pcall(function()
-		StarterGui:SetCore("ChatMakeSystemMessage", {
-			Text = string.format("💬 %s : %s", displayName, messageText),
-			Color = Settings.colors.messageYellow,
+-- REMOTE BUS
+
+local Remote = _G.Remote
+
+if typeof(Remote) ~= "Instance"
+	or not Remote:IsA("BindableEvent") then
+	Remote = Instance.new("BindableEvent")
+end
+
+Remote.Name = "BlueChairBus"
+_G.Remote = Remote
+
+-- ROBLOX CHAT
+
+local function RobloxChat(Display, Message)
+	local Channel = Bottle:FindFirstChild("TextChannels")
+		and Bottle.TextChannels:FindFirstChild("RBXGeneral")
+
+	if Channel and Channel:IsA("TextChannel")
+		and Bottle.ChatVersion == Enum.ChatVersion.TextChatService then
+
+		local Text = string.format(
+			'<font color="%s">💬 %s</font> <font color="%s">: %s</font>',
+			Hex(LetterColor(Display)),
+			Escape(Display),
+			Hex(Settings.Yellow),
+			Escape(Message)
+		)
+
+		if pcall(function()
+			Channel:DisplaySystemMessage(Text)
+		end) then
+			return
+		end
+	end
+
+	pcall(function()
+		Cloud:SetCore("ChatMakeSystemMessage", {
+			Text = "💬 " .. Display .. " : " .. Message,
+			Color = Settings.Yellow,
 			Font = Enum.Font.GothamBlack,
 			TextSize = 17,
 		})
 	end)
+end
 
-	if success then
-		LOG("CHAT", "Legacy chat display succeeded")
-	else
-		ERROR("CHAT", "Legacy chat display failed:", err)
+local function Bubble(Username, Message)
+	local Player = Apple:FindFirstChild(Username)
+	local Head = Player and Player.Character
+		and Player.Character:FindFirstChild("Head")
+
+	if Head then
+		pcall(function()
+			Bottle:DisplayBubble(Head, Message)
+		end)
 	end
 end
 
---==============================================================
--- BUBBLE CHAT
---==============================================================
+local function Render(Entry)
+	if type(Entry) ~= "table" then return end
 
-local function displayBubble(username: string, message: string)
-	TRACE("BUBBLE", "Attempting:", username, message)
+	local ID = tonumber(Entry.id)
 
-	local player = Players:FindFirstChild(username)
-
-	if not player then
-		WARN("BUBBLE", "Player not found:", username)
-		return
+	if ID then
+		if Lemon.Seen[ID] then return end
+		Lemon.Seen[ID] = true
 	end
 
-	if not player.Character then
-		WARN("BUBBLE", "Character missing:", username)
-		return
+	local Display = tostring(
+		Entry.displayName or Entry.username or "User"
+	)
+
+	local Username = tostring(Entry.username or "")
+	local Message = tostring(Entry.message or "")
+
+	if Message == "" then return end
+
+	RobloxChat(Display, Message)
+	Bubble(Username, Message)
+end
+
+-- HTTP
+
+local function HTTP(Packet)
+	local Request = (syn and syn.request)
+		or (http and http.request)
+		or request
+
+	if type(Request) ~= "function" then
+		return false
 	end
 
-	local head = player.Character:FindFirstChild("Head")
-
-	if not head then
-		WARN("BUBBLE", "Head missing:", username)
-		return
-	end
-
-	local success, err = pcall(function()
-		TextChatService:DisplayBubble(head, message)
+	local Success, Result = pcall(function()
+		return Request({
+			Url = Purple .. "/send",
+			Method = "POST",
+			Headers = {
+				["Content-Type"] = "application/json",
+			},
+			Body = Chair:JSONEncode(Packet),
+		})
 	end)
 
-	if success then
-		LOG("BUBBLE", "Bubble displayed:", username)
-	else
-		ERROR("BUBBLE", "Bubble failed:", err)
-	end
+	return Success and type(Result) == "table"
+		and (Result.StatusCode == 200 or Result.StatusCode == 201)
 end
 
---==============================================================
--- MESSAGE RENDERER
---==============================================================
+-- SEND
 
-local function renderChatPayload(entry: {[string]: any})
-	TRACE("RENDER", "Received entry:", entry)
+local function Send(Message)
+	Message = tostring(Message or ""):match("^%s*(.-)%s*$")
 
-	if type(entry) ~= "table" then
-		WARN("RENDER", "Invalid entry")
-		return
+	if Message == "" or #Message > Settings.Max then
+		return false
 	end
 
-	local id = tonumber(entry.id)
+	local Packet = {
+		type = "send",
+		message = Message,
+		displayName = Name(),
+		recipient = "",
+	}
 
-	if id then
-		if Session.seenMessageIds[id] then
-			TRACE("RENDER", "Duplicate ignored:", id)
-			return
+	if Lemon.Open and Lemon.Socket then
+		local Success = pcall(function()
+			Lemon.Socket:Send(Chair:JSONEncode(Packet))
+		end)
+
+		if Success then return true end
+
+		Lemon.Open = false
+		Lemon.Socket = nil
+	end
+
+	return HTTP({
+		username = Mango.Name,
+		displayName = Name(),
+		message = Message,
+		recipient = "",
+	})
+end
+
+-- VISUAL SYNC
+
+local Visual = {
+	Spawned = {},
+	Queue = {},
+	Working = false,
+}
+
+local function Key(Owner, Name)
+	return string.lower(tostring(Owner))
+		.. ":" .. string.lower(tostring(Name))
+end
+
+local function Fire(Event, Args, Owner, Display)
+	pcall(function()
+		Remote:Fire({
+			type = "remote",
+			event = Event,
+			username = Owner,
+			displayName = Display,
+			args = Args,
+			timestamp = os.time() * 1000,
+			synced = true,
+		})
+	end)
+end
+
+local function Process()
+	if Visual.Working then return end
+	Visual.Working = true
+
+	task.spawn(function()
+		while #Visual.Queue > 0 do
+			local Job = table.remove(Visual.Queue, 1)
+
+			task.wait(1)
+
+			if not Visual.Spawned[Job.key] then
+				continue
+			end
+
+			Fire("load", {Job.pasteId}, Job.owner, Job.displayName)
+
+			task.wait(2)
+
+			if not Visual.Spawned[Job.key] then
+				continue
+			end
+
+			Fire("visual", {Job.name}, Job.owner, Job.displayName)
 		end
 
-		Session.seenMessageIds[id] = true
-	end
+		Visual.Working = false
+	end)
+end
 
-	local displayName = tostring(entry.displayName or entry.username or "User")
-	local username = tostring(entry.username or "")
-	local msg = tostring(entry.message or "")
+local function Enqueue(Entry)
+	if type(Entry) ~= "table" then return end
 
-	LOG("RENDER", "ID:", id)
-	LOG("RENDER", "Username:", username)
-	LOG("RENDER", "DisplayName:", displayName)
-	TRACE("RENDER", "Message:", msg)
+	local Owner = Entry.owner
+	local VisualName = Entry.name
+	local Paste = Entry.pasteId
 
-	if msg == "" then
-		WARN("RENDER", "Empty message ignored")
+	if type(Owner) ~= "string"
+		or type(VisualName) ~= "string"
+		or type(Paste) ~= "string" then
 		return
 	end
 
-	LOG("RENDER", "Rendering Roblox chat")
-	displayInRobloxChat(displayName, msg)
+	local ID = Key(Owner, VisualName)
 
-	LOG("RENDER", "Rendering bubble")
-	displayBubble(username, msg)
+	if Visual.Spawned[ID] then
+		Visual.Spawned[ID].id = tonumber(Entry.id)
+		return
+	end
 
-	LOG("RENDER", "Message processing completed")
+	Visual.Spawned[ID] = {
+		id = tonumber(Entry.id),
+		owner = Owner,
+		name = VisualName,
+	}
+
+	table.insert(Visual.Queue, {
+		key = ID,
+		owner = Owner,
+		name = VisualName,
+		pasteId = Paste,
+		displayName = tostring(Entry.displayName or Owner),
+	})
+
+	Process()
 end
 
---==============================================================
--- WEBSOCKET CONNECTOR DETECTION
---==============================================================
+local function Remove(Owner, VisualName)
+	local ID = Key(Owner, VisualName)
 
-local function getWebSocketConnector(): ((string) -> any)?
-	LOG("WEBSOCKET", "Searching connector")
+	if not Visual.Spawned[ID] then return end
 
-	local g = getgenv and getgenv() or _G
+	Visual.Spawned[ID] = nil
 
-	if type(WebSocket) == "table" and type(WebSocket.connect) == "function" then
-		LOG("WEBSOCKET", "Found WebSocket.connect")
+	for Index = #Visual.Queue, 1, -1 do
+		if Visual.Queue[Index].key == ID then
+			table.remove(Visual.Queue, Index)
+		end
+	end
+
+	Fire("visual_remove", {VisualName}, Owner, Owner)
+end
+
+local function Sync(List)
+	if type(List) ~= "table" then return end
+
+	local Present = {}
+
+	for _, Entry in ipairs(List) do
+		if type(Entry) == "table"
+			and type(Entry.owner) == "string"
+			and type(Entry.name) == "string" then
+
+			Present[Key(Entry.owner, Entry.name)] = true
+			Enqueue(Entry)
+		end
+	end
+
+	for ID, Info in pairs(Visual.Spawned) do
+		if Info.id ~= nil and not Present[ID] then
+			Remove(Info.owner, Info.name)
+		end
+	end
+end
+
+-- INCOMING PACKETS
+
+local function Incoming(Raw)
+	if type(Raw) ~= "string" then return end
+
+	local Success, Data = pcall(function()
+		return Chair:JSONDecode(Raw)
+	end)
+
+	if not Success or type(Data) ~= "table" then
+		return
+	end
+
+	if Data.type == "history" then
+		if type(Data.messages) == "table" then
+			for _, Entry in ipairs(Data.messages) do
+				pcall(Render, Entry)
+			end
+		end
+
+	elseif Data.type == "message" then
+		Render(Data.message)
+
+	elseif Data.type == "remote" then
+		if type(Data.event) == "string"
+			and string.lower(Data.event) == "visual"
+			and type(Data.username) == "string"
+			and type(Data.args) == "table"
+			and type(Data.args[1]) == "string" then
+
+			local ID = Key(Data.username, Data.args[1])
+
+			Visual.Spawned[ID] = Visual.Spawned[ID] or {
+				owner = Data.username,
+				name = Data.args[1],
+				id = nil,
+			}
+		end
+
+		pcall(function()
+			Remote:Fire(Data)
+		end)
+
+	elseif Data.type == "visual_sync" then
+		Sync(Data.visuals)
+
+	elseif Data.type == "visual_add" then
+		Enqueue(Data.visual)
+
+	elseif Data.type == "visual_remove" then
+		if type(Data.visuals) == "table" then
+			for _, Entry in ipairs(Data.visuals) do
+				if type(Entry) == "table"
+					and type(Entry.owner) == "string"
+					and type(Entry.name) == "string" then
+
+					Remove(Entry.owner, Entry.name)
+				end
+			end
+		end
+	end
+end
+
+-- WEBSOCKET
+
+local function Connector()
+	local Env = getgenv and getgenv() or _G
+
+	if type(WebSocket) == "table"
+		and type(WebSocket.connect) == "function" then
 		return WebSocket.connect
 	end
 
-	if g and type(g.WebSocket) == "table"
-		and type(g.WebSocket.connect) == "function" then
-
-		LOG("WEBSOCKET", "Found getgenv().WebSocket.connect")
-		return g.WebSocket.connect
+	if type(Env.WebSocket) == "table"
+		and type(Env.WebSocket.connect) == "function" then
+		return Env.WebSocket.connect
 	end
 
 	if type(syn) == "table"
 		and type(syn.websocket) == "table"
 		and type(syn.websocket.connect) == "function" then
-
-		LOG("WEBSOCKET", "Found syn.websocket.connect")
 		return syn.websocket.connect
 	end
-
-	WARN("WEBSOCKET", "No supported connector found")
-	return nil
 end
 
---==============================================================
--- HTTP FALLBACK
---==============================================================
+local Connect
 
-local function sendHttpFallback(payload: {[string]: any}): boolean
-	LOG("HTTP", "Fallback requested")
+local function Reconnect()
+	if Lemon.Closed or Lemon.Reconnecting then return end
 
-	local reqFunc = (syn and syn.request)
-		or (http and http.request)
-		or request
+	Lemon.Reconnecting = true
 
-	if type(reqFunc) ~= "function" then
-		ERROR("HTTP", "Request function unavailable")
-		return false
-	end
-
-	local url = HTTP_BASE_URL .. "/send"
-
-	LOG("HTTP", "POST:", url)
-	TRACE("HTTP", "Payload:", payload)
-
-	local ok, res = pcall(function()
-		return reqFunc({
-			Url = url,
-			Method = "POST",
-			Headers = {
-				["Content-Type"] = "application/json",
-			},
-			Body = HttpService:JSONEncode(payload),
-		})
-	end)
-
-	if not ok then
-		ERROR("HTTP", "Request exception:", res)
-		return false
-	end
-
-	if type(res) ~= "table" then
-		ERROR("HTTP", "Invalid response:", res)
-		return false
-	end
-
-	LOG("HTTP", "Status:", res.StatusCode)
-	TRACE("HTTP", "Response body:", res.Body)
-
-	local success = res.StatusCode == 200 or res.StatusCode == 201
-
-	if success then
-		LOG("HTTP", "Request accepted")
-	else
-		ERROR("HTTP", "Request rejected:", res.StatusCode, res.Body)
-	end
-
-	return success
-end
-
---==============================================================
--- TRANSMIT
---==============================================================
-
-local function transmit(message: string, displayName: string?): boolean
-	LOG("SEND", "Transmit called")
-
-	local trimmed = tostring(message or ""):match("^%s*(.-)%s*$")
-
-	if trimmed == "" then
-		WARN("SEND", "Empty message")
-		return false
-	end
-
-	if #trimmed > Settings.maxMessageLength then
-		WARN("SEND", "Message too long:", #trimmed)
-		return false
-	end
-
-	local resolvedDisplayName = displayName or myName()
-
-	local packet = {
-		type = "send",
-		message = trimmed,
-		displayName = resolvedDisplayName,
-		recipient = "",
-	}
-
-	TRACE("SEND", "Packet:", packet)
-
-	if Session.open and Session.socket then
-		LOG("SEND", "Attempting WebSocket Send")
-
-		local ok, err = pcall(function()
-			Session.socket:Send(HttpService:JSONEncode(packet))
-		end)
-
-		if ok then
-			LOG("SEND", "WebSocket Send call succeeded")
-			LOG("SEND", "Server delivery is not yet confirmed")
-			return true
-		end
-
-		ERROR("SEND", "WebSocket Send failed:", err)
-
-		Session.open = false
-		Session.socket = nil
-	else
-		WARN("SEND", "Socket unavailable")
-	end
-
-	LOG("SEND", "Trying HTTP fallback")
-
-	local result = sendHttpFallback({
-		username = LocalPlayer.Name,
-		displayName = resolvedDisplayName,
-		message = trimmed,
-		recipient = "",
-	})
-
-	LOG("SEND", "Final result:", result)
-
-	return result
-end
-
---==============================================================
--- VISUAL SYNCHRONIZATION
---==============================================================
-
-local VisualState = {
-	spawned = {} :: {[string]: any},
-	queue = {} :: {any},
-	working = false,
-}
-
-local function visualKey(owner: any, name: any): string
-	return string.lower(tostring(owner))
-		.. ":"
-		.. string.lower(tostring(name))
-end
-
---==============================================================
--- REMOTE BUS
---==============================================================
-
-local function fireRemote(
-	eventName: string,
-	args: {any},
-	owner: string,
-	displayName: string
-)
-	LOG("REMOTE_BUS", "Firing:", eventName)
-	LOG("REMOTE_BUS", "Owner:", owner)
-	TRACE("REMOTE_BUS", "Arguments:", args)
-
-	local packet = {
-		type = "remote",
-		event = eventName,
-		username = owner,
-		displayName = displayName,
-		args = args,
-		timestamp = os.time() * 1000,
-		synced = true,
-	}
-
-	local ok, err = pcall(function()
-		RemoteEventBus:Fire(packet)
-	end)
-
-	if ok then
-		LOG("REMOTE_BUS", "Event fired successfully")
-	else
-		ERROR("REMOTE_BUS", "Event failed:", err)
-	end
-end
-
---==============================================================
--- VISUAL QUEUE
---==============================================================
-
-local function processVisualQueue()
-	if VisualState.working then
-		TRACE("VISUAL_QUEUE", "Already processing")
-		return
-	end
-
-	VisualState.working = true
-
-	LOG("VISUAL_QUEUE", "Processor started")
-
-	task.spawn(function()
-		while #VisualState.queue > 0 do
-			local job = table.remove(VisualState.queue, 1)
-
-			LOG("VISUAL_QUEUE", "Processing:", job.key)
-			LOG("VISUAL_QUEUE", "Owner:", job.owner)
-			LOG("VISUAL_QUEUE", "Visual:", job.name)
-			LOG("VISUAL_QUEUE", "PasteID:", job.pasteId)
-
-			task.wait(1)
-
-			if VisualState.spawned[job.key] == nil then
-				WARN("VISUAL_QUEUE", "Job removed before LOAD")
-				continue
-			end
-
-			LOG("VISUAL_QUEUE", "Firing LOAD")
-
-			fireRemote(
-				"load",
-				{job.pasteId},
-				job.owner,
-				job.displayName
-			)
-
-			task.wait(2)
-
-			if VisualState.spawned[job.key] == nil then
-				WARN("VISUAL_QUEUE", "Job removed before VISUAL")
-				continue
-			end
-
-			LOG("VISUAL_QUEUE", "Firing VISUAL")
-
-			fireRemote(
-				"visual",
-				{job.name},
-				job.owner,
-				job.displayName
-			)
-
-			LOG("VISUAL_QUEUE", "Job completed:", job.key)
-		end
-
-		VisualState.working = false
-
-		LOG("VISUAL_QUEUE", "Processor finished")
-	end)
-end
-
---==============================================================
--- ENQUEUE VISUAL
---==============================================================
-
-local function enqueueVisual(entry: any)
-	LOG("VISUAL", "Enqueue requested")
-	TRACE("VISUAL", "Entry:", entry)
-
-	if type(entry) ~= "table" then
-		WARN("VISUAL", "Entry is not a table")
-		return
-	end
-
-	local owner = entry.owner
-	local name = entry.name
-	local pasteId = entry.pasteId
-
-	if type(owner) ~= "string"
-		or type(name) ~= "string"
-		or type(pasteId) ~= "string" then
-
-		ERROR("VISUAL", "Invalid visual fields")
-		return
-	end
-
-	local key = visualKey(owner, name)
-	local known = VisualState.spawned[key]
-
-	if known then
-		WARN("VISUAL", "Duplicate ignored:", key)
-
-		if tonumber(entry.id) then
-			known.id = tonumber(entry.id)
-		end
-
-		return
-	end
-
-	VisualState.spawned[key] = {
-		id = tonumber(entry.id),
-		owner = owner,
-		name = name,
-	}
-
-	table.insert(VisualState.queue, {
-		key = key,
-		owner = owner,
-		name = name,
-		pasteId = pasteId,
-		displayName = tostring(entry.displayName or owner),
-	})
-
-	LOG("VISUAL", "Added to queue:", key)
-	LOG("VISUAL", "Queue length:", #VisualState.queue)
-
-	processVisualQueue()
-end
-
---==============================================================
--- REMOVE VISUAL
---==============================================================
-
-local function removeVisualLocally(owner: string, name: string)
-	LOG("VISUAL", "Removal requested:", owner, name)
-
-	local key = visualKey(owner, name)
-
-	if VisualState.spawned[key] == nil then
-		WARN("VISUAL", "Visual not found:", key)
-		return
-	end
-
-	VisualState.spawned[key] = nil
-
-	for i = #VisualState.queue, 1, -1 do
-		if VisualState.queue[i].key == key then
-			table.remove(VisualState.queue, i)
-			LOG("VISUAL", "Removed queued job:", key)
-		end
-	end
-
-	fireRemote(
-		"visual_remove",
-		{name},
-		owner,
-		owner
-	)
-
-	LOG("VISUAL", "Removal processed:", key)
-end
-
---==============================================================
--- VISUAL SYNC
---==============================================================
-
-local function handleVisualSync(list: any)
-	LOG("VISUAL_SYNC", "Synchronization started")
-
-	if type(list) ~= "table" then
-		WARN("VISUAL_SYNC", "Invalid list")
-		return
-	end
-
-	LOG("VISUAL_SYNC", "Server visuals:", #list)
-
-	local present = {}
-
-	for _, entry in ipairs(list) do
-		if type(entry) == "table" and entry.owner and entry.name then
-			local key = visualKey(entry.owner, entry.name)
-
-			present[key] = true
-
-			TRACE("VISUAL_SYNC", "Server visual:", key)
-
-			enqueueVisual(entry)
-		end
-	end
-
-	for key, info in pairs(VisualState.spawned) do
-		if info.id ~= nil and not present[key] then
-			LOG("VISUAL_SYNC", "Removing stale visual:", key)
-
-			removeVisualLocally(info.owner, info.name)
-		end
-	end
-
-	LOG("VISUAL_SYNC", "Synchronization completed")
-end
-
---==============================================================
--- INCOMING PACKETS
---==============================================================
-
-local function handleIncomingPacket(raw: any)
-	LOG("PACKET", "Incoming packet")
-
-	if type(raw) ~= "string" then
-		ERROR("PACKET", "Expected string:", typeof(raw))
-		return
-	end
-
-	TRACE("PACKET", "Raw:", raw)
-
-	local ok, data = pcall(function()
-		return HttpService:JSONDecode(raw)
-	end)
-
-	if not ok then
-		ERROR("JSON", "Decode failed:", data)
-		return
-	end
-
-	if type(data) ~= "table" then
-		ERROR("JSON", "Decoded data is not a table")
-		return
-	end
-
-	LOG("PACKET", "Type:", data.type)
-
-	if data.type == "history" then
-		LOG("HISTORY", "History received")
-
-		if type(data.messages) ~= "table" then
-			ERROR("HISTORY", "Invalid messages")
-			return
-		end
-
-		LOG("HISTORY", "Count:", #data.messages)
-
-		for index, entry in ipairs(data.messages) do
-			TRACE("HISTORY", "Entry:", index)
-			Safe("HISTORY_RENDER", renderChatPayload, entry)
-		end
-
-	elseif data.type == "message" then
-		LOG("MESSAGE", "Live message received")
-
-		if type(data.message) == "table" then
-			Safe("MESSAGE_RENDER", renderChatPayload, data.message)
-		else
-			ERROR("MESSAGE", "Invalid message")
-		end
-
-	elseif data.type == "remote" then
-		LOG("REMOTE", "Received:", data.event)
-		TRACE("REMOTE", "Username:", data.username)
-		TRACE("REMOTE", "Arguments:", data.args)
-
-		if
-			type(data.event) == "string"
-			and string.lower(data.event) == "visual"
-			and type(data.username) == "string"
-			and type(data.args) == "table"
-			and type(data.args[1]) == "string"
-		then
-			local key = visualKey(data.username, data.args[1])
-
-			if VisualState.spawned[key] == nil then
-				LOG("REMOTE", "Registering live visual:", key)
-
-				VisualState.spawned[key] = {
-					id = nil,
-					owner = data.username,
-					name = data.args[1],
-				}
-			end
-		end
-
-		local success, err = pcall(function()
-			RemoteEventBus:Fire(data)
-		end)
-
-		if success then
-			LOG("REMOTE", "RemoteEventBus fired")
-		else
-			ERROR("REMOTE", "Bus failure:", err)
-		end
-
-	elseif data.type == "visual_sync" then
-		handleVisualSync(data.visuals)
-
-	elseif data.type == "visual_add" then
-		LOG("VISUAL", "Visual add packet")
-		enqueueVisual(data.visual)
-
-	elseif data.type == "visual_remove" then
-		LOG("VISUAL", "Visual remove packet")
-
-		if type(data.visuals) == "table" then
-			for _, v in ipairs(data.visuals) do
-				if type(v) == "table"
-					and type(v.owner) == "string"
-					and type(v.name) == "string" then
-
-					removeVisualLocally(v.owner, v.name)
-				end
-			end
-		end
-
-	else
-		WARN("PACKET", "Unknown packet type:", data.type)
-		TRACE("PACKET", "Contents:", data)
-	end
-end
-
---==============================================================
--- RECONNECTION
---==============================================================
-
-local connectSocket
-
-local function scheduleReconnect()
-	if Session.closedIntentionally then
-		LOG("RECONNECT", "Intentional closure; skipping")
-		return
-	end
-
-	if Session.reconnecting then
-		TRACE("RECONNECT", "Already scheduled")
-		return
-	end
-
-	Session.reconnecting = true
-
-	WARN("RECONNECT", "Reconnecting in", Settings.reconnectDelay, "seconds")
-
-	task.delay(Settings.reconnectDelay, function()
-		Session.reconnecting = false
-
-		if not Session.closedIntentionally then
-			connectSocket()
+	task.delay(Settings.Delay, function()
+		Lemon.Reconnecting = false
+		if not Lemon.Closed then
+			Connect()
 		end
 	end)
 end
 
---==============================================================
--- CONNECT SOCKET
---==============================================================
-
-connectSocket = function()
-	if Session.closedIntentionally then
-		WARN("WEBSOCKET", "Connection blocked: intentionally closed")
+Connect = function()
+	if Lemon.Closed or Lemon.Connecting
+		or (Lemon.Open and Lemon.Socket) then
 		return
 	end
 
-	if Session.connecting then
-		WARN("WEBSOCKET", "Connection already in progress")
+	Lemon.Connecting = true
+
+	local Function = Connector()
+
+	if not Function then
+		Lemon.Connecting = false
+		Reconnect()
 		return
 	end
 
-	if Session.open and Session.socket then
-		LOG("WEBSOCKET", "Already connected")
+	local URL = Orange .. "?username="
+		.. Chair:UrlEncode(Mango.Name)
+
+	local Success, Socket = pcall(Function, URL)
+
+	Lemon.Connecting = false
+
+	if not Success or not Socket then
+		Reconnect()
 		return
 	end
 
-	Session.connecting = true
+	Lemon.Socket = Socket
+	Lemon.Open = true
 
-	LOG("WEBSOCKET", "Starting connection")
-
-	local connectFn = getWebSocketConnector()
-
-	if not connectFn then
-		Session.connecting = false
-		ERROR("WEBSOCKET", "No connector detected")
-		scheduleReconnect()
-		return
-	end
-
-	local url = WS_URL
-		.. "?username="
-		.. HttpService:UrlEncode(LocalPlayer.Name)
-
-	LOG("WEBSOCKET", "Connecting:", url)
-
-	local started = os.clock()
-
-	local ok, sock = pcall(connectFn, url)
-
-	Session.connecting = false
-
-	if not ok then
-		ERROR("WEBSOCKET", "Connection exception:", sock)
-		scheduleReconnect()
-		return
-	end
-
-	if not sock then
-		ERROR("WEBSOCKET", "Socket returned nil")
-		scheduleReconnect()
-		return
-	end
-
-	LOG("WEBSOCKET", "Connector returned socket")
-	LOG("WEBSOCKET", "Connect duration:", os.clock() - started)
-
-	Session.socket = sock
-	Session.open = true
-
-	LOG("WEBSOCKET", "Session marked OPEN")
-
-	-- OnMessage
-	if sock.OnMessage then
-		LOG("WEBSOCKET", "Registering OnMessage")
-
-		local connected, connection = pcall(function()
-			return sock.OnMessage:Connect(function(msg)
-				LOG("WEBSOCKET", "OnMessage fired")
-
-				Safe("INCOMING_PACKET", handleIncomingPacket, msg)
-			end)
-		end)
-
-		if connected then
-			LOG("WEBSOCKET", "OnMessage connected")
-		else
-			ERROR("WEBSOCKET", "OnMessage registration failed:", connection)
-		end
-	else
-		WARN("WEBSOCKET", "OnMessage unavailable")
-	end
-
-	-- OnClose
-	if sock.OnClose then
-		LOG("WEBSOCKET", "Registering OnClose")
-
-		local connected, connection = pcall(function()
-			return sock.OnClose:Connect(function(...)
-				WARN("WEBSOCKET", "Socket closed", ...)
-
-				Session.open = false
-				Session.socket = nil
-
-				scheduleReconnect()
-			end)
-		end)
-
-		if connected then
-			LOG("WEBSOCKET", "OnClose connected")
-		else
-			ERROR("WEBSOCKET", "OnClose registration failed:", connection)
-		end
-	else
-		WARN("WEBSOCKET", "OnClose unavailable")
-	end
-
-	LOG("WEBSOCKET", "Socket setup completed")
-
-	-- Join announcement
-	task.defer(function()
-		if not Session.announced and Session.open and LocalPlayer then
-			LOG("WEBSOCKET", "Sending join announcement")
-
-			if transmit("⭐(@" .. LocalPlayer.Name .. ") joined!⭐") then
-				Session.announced = true
-				LOG("WEBSOCKET", "Join announcement submitted")
-			else
-				WARN("WEBSOCKET", "Join announcement failed")
-			end
-		end
-	end)
-end
-
---==============================================================
--- GUI
---==============================================================
-
-local function mountOverlay()
-	LOG("GUI", "Mounting overlay")
-
-	local host: Instance = (gethui and gethui()) or game:GetService("CoreGui")
-
-	LOG("GUI", "Host:", host:GetFullName())
-
-	local stale = host:FindFirstChild("GeminiGlobalChatGui")
-
-	if stale then
-		LOG("GUI", "Destroying stale GUI")
+	if Socket.OnMessage then
 		pcall(function()
-			stale:Destroy()
+			Socket.OnMessage:Connect(Incoming)
 		end)
 	end
 
-	local screenGui = spawnInstance("ScreenGui", {
-		Name = "GeminiGlobalChatGui",
+	if Socket.OnClose then
+		pcall(function()
+			Socket.OnClose:Connect(function()
+				Lemon.Open = false
+				Lemon.Socket = nil
+				Reconnect()
+			end)
+		end)
+	end
+
+	task.defer(function()
+		if not Lemon.Announced and Lemon.Open then
+			if Send("⭐(@" .. Mango.Name .. ") joined!⭐") then
+				Lemon.Announced = true
+			end
+		end
+	end)
+end
+
+-- GUI
+
+local function GUI()
+	local Host = (gethui and gethui()) or game:GetService("CoreGui")
+
+	local Old = Host:FindFirstChild("OrangeLampGui")
+	if Old then Old:Destroy() end
+
+	local Screen = InstanceNew("ScreenGui", {
+		Name = "OrangeLampGui",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = host,
-	}) :: ScreenGui
+		Parent = Host,
+	})
 
-	local bar = spawnInstance("Frame", {
-		Name = "Bar",
-		Size = UDim2.new(0.40, 0, 0, 30),
+	local Bar = InstanceNew("Frame", {
+		Size = UDim2.new(0.40, 0, 0, 36),
 		Position = UDim2.new(0, 10, 1, -50),
-		BackgroundColor3 = Settings.colors.panel,
-		BackgroundTransparency = 0.06,
+		BackgroundColor3 = Settings.Panel,
 		BorderSizePixel = 0,
 		Active = true,
-		Parent = screenGui,
-	}) :: Frame
+		Parent = Screen,
+	})
 
-	spawnInstance("UICorner", {
+	InstanceNew("UICorner", {
 		CornerRadius = UDim.new(0, 10),
-		Parent = bar,
+		Parent = Bar,
 	})
 
-	spawnInstance("UIStroke", {
-		Color = Settings.colors.stroke,
+	InstanceNew("UIStroke", {
+		Color = Settings.Stroke,
 		Thickness = 1,
-		Parent = bar,
+		Parent = Bar,
 	})
 
-	spawnInstance("UISizeConstraint", {
+	InstanceNew("UISizeConstraint", {
 		MinSize = Vector2.new(250, 36),
 		MaxSize = Vector2.new(550, 36),
-		Parent = bar,
+		Parent = Bar,
 	})
 
-	local grip = spawnInstance("TextButton", {
-		Name = "Drag",
-		Size = UDim2.new(0, 32, 1, 0),
+	local Grip = InstanceNew("TextButton", {
+		Size = UDim2.new(0, 35, 1, 0),
 		BackgroundTransparency = 1,
 		Text = "💬",
-		TextSize = 13,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = Settings.colors.ink,
-		Parent = bar,
-	}) :: TextButton
+		TextSize = 18,
+		Parent = Bar,
+	})
 
-	local box = spawnInstance("TextBox", {
-		Name = "Input",
-		Size = UDim2.new(1, -100, 1, 0),
+	local Input = InstanceNew("TextBox", {
+		Size = UDim2.new(1, -85, 1, 0),
 		Position = UDim2.fromOffset(40, 0),
 		BackgroundTransparency = 1,
 		ClearTextOnFocus = false,
 		Text = "",
 		PlaceholderText = "Global chat (; to focus)...",
-		PlaceholderColor3 = Settings.colors.sub,
-		TextColor3 = Settings.colors.ink,
+		PlaceholderColor3 = Settings.Sub,
+		TextColor3 = Settings.Text,
 		TextSize = 14,
 		Font = Enum.Font.GothamMedium,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = bar,
-	}) :: TextBox
+		Parent = Bar,
+	})
 
-	local emojiBtn = spawnInstance("TextButton", {
-		Name = "EmojiToggle",
-		Size = UDim2.new(0, 36, 1, 0),
+	local EmojiButton = InstanceNew("TextButton", {
+		Size = UDim2.new(0, 40, 1, 0),
 		Position = UDim2.new(1, -40, 0, 0),
 		BackgroundTransparency = 1,
 		Text = "😝",
 		TextSize = 20,
-		Font = Enum.Font.Gotham,
-		TextColor3 = Settings.colors.sub,
-		Parent = bar,
-	}) :: TextButton
+		Parent = Bar,
+	})
 
-	local drawer = spawnInstance("Frame", {
-		Name = "EmojiPicker",
+	local Drawer = InstanceNew("Frame", {
 		Size = UDim2.new(0.75, 0, 0, 200),
 		Position = UDim2.new(0, 10, 1, -260),
-		BackgroundColor3 = Settings.colors.panel,
+		BackgroundColor3 = Settings.Panel,
 		BorderSizePixel = 0,
 		Visible = false,
-		Parent = screenGui,
-	}) :: Frame
+		Parent = Screen,
+	})
 
-	spawnInstance("UICorner", {
+	InstanceNew("UICorner", {
 		CornerRadius = UDim.new(0, 10),
-		Parent = drawer,
+		Parent = Drawer,
 	})
 
-	spawnInstance("UIStroke", {
-		Color = Settings.colors.stroke,
-		Thickness = 1,
-		Parent = drawer,
+	InstanceNew("UIStroke", {
+		Color = Settings.Stroke,
+		Parent = Drawer,
 	})
 
-	local gridScroll = spawnInstance("ScrollingFrame", {
-		Name = "Grid",
+	local Grid = InstanceNew("ScrollingFrame", {
 		Size = UDim2.new(1, -10, 1, -10),
 		Position = UDim2.fromOffset(5, 5),
 		BackgroundTransparency = 1,
@@ -1247,165 +659,109 @@ local function mountOverlay()
 		ScrollBarThickness = 3,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.fromOffset(0, 0),
-		Parent = drawer,
-	}) :: ScrollingFrame
-
-	spawnInstance("UIGridLayout", {
-		CellSize = UDim2.fromOffset(38, 38),
-		CellPadding = UDim2.fromOffset(3, 3),
-		Parent = gridScroll,
+		Parent = Drawer,
 	})
 
-	LOG("GUI", "Creating emoji buttons:", #EMOJI_BANK)
+	InstanceNew("UIGridLayout", {
+		CellSize = UDim2.fromOffset(38, 38),
+		CellPadding = UDim2.fromOffset(3, 3),
+		Parent = Grid,
+	})
 
-	for _, glyph in ipairs(EMOJI_BANK) do
-		local tile = spawnInstance("TextButton", {
-			Size = UDim2.fromOffset(38, 38),
-			BackgroundColor3 = Settings.colors.tile,
-			Text = glyph,
+	for _, Glyph in ipairs(Emojis) do
+		local Tile = InstanceNew("TextButton", {
+			BackgroundColor3 = Settings.Tile,
+			Text = Glyph,
 			TextSize = 21,
-			Font = Enum.Font.Gotham,
-			Parent = gridScroll,
-		}) :: TextButton
-
-		spawnInstance("UICorner", {
-			CornerRadius = UDim.new(0, 6),
-			Parent = tile,
+			Parent = Grid,
 		})
 
-		tile.MouseButton1Click:Connect(function()
-			LOG("GUI", "Emoji selected:", glyph)
+		InstanceNew("UICorner", {
+			CornerRadius = UDim.new(0, 6),
+			Parent = Tile,
+		})
 
-			box.Text ..= glyph
-
+		Tile.MouseButton1Click:Connect(function()
+			Input.Text ..= Glyph
 			pcall(function()
-				box:CaptureFocus()
+				Input:CaptureFocus()
 			end)
-
-			drawer.Visible = false
+			Drawer.Visible = false
 		end)
 	end
 
-	-- Emoji toggle
-	emojiBtn.MouseButton1Click:Connect(function()
-		drawer.Visible = not drawer.Visible
-		LOG("GUI", "Emoji picker:", drawer.Visible)
+	EmojiButton.MouseButton1Click:Connect(function()
+		Drawer.Visible = not Drawer.Visible
 	end)
 
-	-- Dragging
-	local activeDrag = false
-	local pointerStart = Vector3.zero
-	local barStart = bar.Position
+	-- DRAG
 
-	grip.InputBegan:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch then
+	local Dragging = false
+	local StartPointer
+	local StartPosition
 
-			LOG("GUI", "Drag started")
+	Grip.InputBegan:Connect(function(Event)
+		if Event.UserInputType == Enum.UserInputType.MouseButton1
+			or Event.UserInputType == Enum.UserInputType.Touch then
 
-			activeDrag = true
-			pointerStart = input.Position
-			barStart = bar.Position
+			Dragging = true
+			StartPointer = Event.Position
+			StartPosition = Bar.Position
 
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					activeDrag = false
-					LOG("GUI", "Drag ended")
+			Event.Changed:Connect(function()
+				if Event.UserInputState == Enum.UserInputState.End then
+					Dragging = false
 				end
 			end)
 		end
 	end)
 
-	UserInputService.InputChanged:Connect(function(input: InputObject)
-		if activeDrag and (
-			input.UserInputType == Enum.UserInputType.MouseMovement
-			or input.UserInputType == Enum.UserInputType.Touch
-		) then
-			local delta = input.Position - pointerStart
+	Pencil.InputChanged:Connect(function(Event)
+		if not Dragging then return end
 
-			bar.Position = UDim2.new(
-				barStart.X.Scale,
-				barStart.X.Offset + delta.X,
-				barStart.Y.Scale,
-				barStart.Y.Offset + delta.Y
+		if Event.UserInputType == Enum.UserInputType.MouseMovement
+			or Event.UserInputType == Enum.UserInputType.Touch then
+
+			local Delta = Event.Position - StartPointer
+
+			Bar.Position = UDim2.new(
+				StartPosition.X.Scale,
+				StartPosition.X.Offset + Delta.X,
+				StartPosition.Y.Scale,
+				StartPosition.Y.Offset + Delta.Y
 			)
 		end
 	end)
 
-	-- Focus key
-	UserInputService.InputBegan:Connect(function(
-		input: InputObject,
-		gameProcessed: boolean
-	)
-		if not gameProcessed and input.KeyCode == Settings.focusKey then
-			LOG("GUI", "Focus shortcut pressed")
-
+	Pencil.InputBegan:Connect(function(Event, Processed)
+		if not Processed and Event.KeyCode == Settings.Key then
 			task.defer(function()
-				if screenGui.Parent then
+				if Screen.Parent then
 					pcall(function()
-						box:CaptureFocus()
+						Input:CaptureFocus()
 					end)
 				end
 			end)
 		end
 	end)
 
-	-- Sending
-	box.FocusLost:Connect(function(enterPressed: boolean)
-		LOG("GUI", "FocusLost")
-		LOG("GUI", "Enter:", enterPressed)
+	Input.FocusLost:Connect(function(Enter)
+		if not Enter then return end
 
-		if not enterPressed then
-			return
-		end
+		local Message = Input.Text
+		Input.Text = ""
 
-		local text = box.Text
-		box.Text = ""
-
-		TRACE("GUI", "Submitted text:", text)
-
-		if text:match("^%s*$") then
-			WARN("GUI", "Empty submission")
-			return
-		end
-
-		LOG("GUI", "Submitting message")
-
-		Safe("GUI_SEND", transmit, text, myName())
+		Send(Message)
 	end)
 
-	LOG("GUI", "Overlay mounted successfully")
-
-	return screenGui, box
+	return Screen
 end
 
---==============================================================
--- INITIALIZATION
---==============================================================
+local Success = pcall(GUI)
 
-LOG("STARTUP", "Beginning GUI initialization")
-
-local guiOK, OverlayGui, ChatBox = Safe("GUI_INIT", mountOverlay)
-
-if not guiOK then
-	ERROR("STARTUP", "GUI initialization failed")
-	_G.GlobalChat = nil
+if not Success then
+	_G.Pineapple = nil
 	return
 end
 
-LOG("STARTUP", "GUI initialized")
-LOG("STARTUP", "Starting WebSocket")
-
-local socketOK = Safe("SOCKET_INIT", connectSocket)
-
-if not socketOK then
-	ERROR("STARTUP", "Socket initialization failed")
-end
-
-LOG("STARTUP", "GlobalChat initialized")
-LOG("STARTUP", "Heavy debugging active")
-LOG("STARTUP", "Player:", LocalPlayer.Name)
-
---==============================================================
--- END
---==============================================================
+Connect()
