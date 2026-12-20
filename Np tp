@@ -4,7 +4,7 @@ local TeleportService = game:GetService("TeleportService")
 local Players = game:GetService("Players")
 
 local PLACE_ID = 4924922222
-local TARGET_JOB_ID = "e69da3b3-11f1-4f47-80a1-5cafb5dc8775"
+local TARGET_JOB_ID = "e9ebdaa8-1273-464b-bc7b-dcbc7a7d570c"
 
 local QUEUE_SCRIPT = [[
 task.wait(20)
