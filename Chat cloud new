@@ -252,6 +252,130 @@ local function transmit(message: string, displayName: string?): boolean
 	})
 end
 
+-- =====================================================================
+-- VISUAL SYNC (new)
+-- Keeps track of which visuals this client already has, so nothing spawns twice.
+-- =====================================================================
+local VisualState = {
+	-- key "owner:visualname" -> { id = serverId or nil, owner = string, name = string }
+	spawned = {} :: { [string]: any },
+	queue = {} :: { any },
+	working = false,
+}
+
+local function visualKey(owner: any, name: any): string
+	return string.lower(tostring(owner)) .. ":" .. string.lower(tostring(name))
+end
+
+-- Fires a packet on the Remote bus in exactly the same shape the server's "remote" packets have.
+local function fireRemote(eventName: string, args: { any }, owner: string, displayName: string)
+	RemoteEventBus:Fire({
+		type = "remote",
+		event = eventName,
+		username = owner,
+		displayName = displayName,
+		args = args,
+		timestamp = os.time() * 1000,
+		synced = true,
+	})
+end
+
+-- One visual at a time, using the old pattern: wait 1s -> LOAD -> wait 2s -> VISUAL.
+-- (One at a time so two LOADs can never get mixed up.)
+local function processVisualQueue()
+	if VisualState.working then
+		return
+	end
+	VisualState.working = true
+	task.spawn(function()
+		while #VisualState.queue > 0 do
+			local job = table.remove(VisualState.queue, 1)
+
+			task.wait(1)
+			if VisualState.spawned[job.key] == nil then
+				continue -- removed while waiting
+			end
+			fireRemote("load", { job.pasteId }, job.owner, job.displayName)
+
+			task.wait(2)
+			if VisualState.spawned[job.key] == nil then
+				continue
+			end
+			fireRemote("visual", { job.name }, job.owner, job.displayName)
+		end
+		VisualState.working = false
+	end)
+end
+
+local function enqueueVisual(entry: any)
+	if type(entry) ~= "table" then
+		return
+	end
+	local owner, name, pasteId = entry.owner, entry.name, entry.pasteId
+	if type(owner) ~= "string" or type(name) ~= "string" or type(pasteId) ~= "string" then
+		return
+	end
+
+	local key = visualKey(owner, name)
+	local known = VisualState.spawned[key]
+	if known then
+		-- Already spawned (or waiting in the queue): do NOT spawn again, just remember the server id.
+		if tonumber(entry.id) then
+			known.id = tonumber(entry.id)
+		end
+		return
+	end
+
+	VisualState.spawned[key] = { id = tonumber(entry.id), owner = owner, name = name }
+	table.insert(VisualState.queue, {
+		key = key,
+		owner = owner,
+		name = name,
+		pasteId = pasteId,
+		displayName = tostring(entry.displayName or owner),
+	})
+	processVisualQueue()
+end
+
+local function removeVisualLocally(owner: string, name: string)
+	local key = visualKey(owner, name)
+	if VisualState.spawned[key] == nil then
+		return
+	end
+	VisualState.spawned[key] = nil
+
+	-- drop it from the waiting queue if it has not started yet
+	for i = #VisualState.queue, 1, -1 do
+		if VisualState.queue[i].key == key then
+			table.remove(VisualState.queue, i)
+		end
+	end
+
+	-- Tell your visual script. It arrives on the same bus, as event "visual_remove".
+	-- Your visual script must handle this event to actually destroy the visual.
+	fireRemote("visual_remove", { name }, owner, owner)
+end
+
+local function handleVisualSync(list: any)
+	if type(list) ~= "table" then
+		return
+	end
+	local present = {}
+	for _, entry in ipairs(list) do
+		if type(entry) == "table" and entry.owner and entry.name then
+			present[visualKey(entry.owner, entry.name)] = true
+			enqueueVisual(entry)
+		end
+	end
+
+	-- After a reconnect: visuals that the server knew about before, but no longer lists, were removed.
+	for key, info in pairs(VisualState.spawned) do
+		if info.id ~= nil and not present[key] then
+			removeVisualLocally(info.owner, info.name)
+		end
+	end
+end
+
 local function handleIncomingPacket(raw: any)
 	if type(raw) ~= "string" then
 		return
@@ -269,7 +393,31 @@ local function handleIncomingPacket(raw: any)
 	elseif data.type == "message" and type(data.message) == "table" then
 		renderChatPayload(data.message)
 	elseif data.type == "remote" then
-		RemoteEventBus:Fire(data)
+		-- NEW: when a live "visual" event goes by, remember it so the server's VISUAL_ADD
+		-- (which comes right after) does not spawn the same visual a second time.
+		if
+			type(data.event) == "string"
+			and string.lower(data.event) == "visual"
+			and type(data.username) == "string"
+			and type(data.args) == "table"
+			and type(data.args[1]) == "string"
+		then
+			local key = visualKey(data.username, data.args[1])
+			if VisualState.spawned[key] == nil then
+				VisualState.spawned[key] = { id = nil, owner = data.username, name = data.args[1] }
+			end
+		end
+		RemoteEventBus:Fire(data) -- OLD behavior, unchanged
+	elseif data.type == "visual_sync" then
+		handleVisualSync(data.visuals)
+	elseif data.type == "visual_add" then
+		enqueueVisual(data.visual)
+	elseif data.type == "visual_remove" and type(data.visuals) == "table" then
+		for _, v in ipairs(data.visuals) do
+			if type(v) == "table" and type(v.owner) == "string" and type(v.name) == "string" then
+				removeVisualLocally(v.owner, v.name)
+			end
+		end
 	end
 end
 
