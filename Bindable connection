@@ -1,3 +1,11 @@
+local hhh = "e69da3b3-11f1-4f47-80a1-5cafb5dc8775"
+ 
+if game.JobId ~= hhh then
+    return
+end
+
+
+
 local Players = game:GetService("Players")
 local bus = (getgenv and getgenv().Remote) or _G.Remote
 
@@ -32,6 +40,7 @@ local function inList(name)
 
 	return false
 end
+
 
 
 
