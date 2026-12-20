@@ -1,7 +1,4 @@
 
---!strict
--- Nothing Panel | NP Server Join
--- Normal Auto Join + Silent Admin Invite
 
 local TeleportService = game:GetService("TeleportService")
 local Players = game:GetService("Players")
@@ -29,9 +26,7 @@ local cancelled = false
 local screenGui = nil
 
 ----------------------------------------------------------------
--- TELEPORT
-----------------------------------------------------------------
-
+-- tp
 local function teleportNow(jobId)
     if teleportStarted or cancelled then
         return
@@ -78,8 +73,6 @@ end
 
 ----------------------------------------------------------------
 -- ADMIN INVITE
--- packet.args[1] = JOB_ID
--- No notification or countdown.
 ----------------------------------------------------------------
 
 local bus = (getgenv and getgenv().Remote) or _G.Remote
@@ -111,7 +104,7 @@ end
 -- NORMAL EXECUTION
 ----------------------------------------------------------------
 
-task.wait(60)
+task.wait(1)
 
 if teleportStarted or cancelled then
     return
