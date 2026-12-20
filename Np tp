@@ -1,28 +1,131 @@
+
+--!strict
+-- Nothing Panel | NP Server Join
+-- Normal Auto Join + Silent Admin Invite
+
 local TeleportService = game:GetService("TeleportService")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 
 local PLACE_ID = 4924922222
 local TARGET_JOB_ID = "c0af7188-2564-4b3c-9249-9aadd9a51f8b"
-local QUEUE_SCRIPT = [[loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/C-/refs/heads/main/test%20np"))()]]
+
+local QUEUE_SCRIPT = [[
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/C-/refs/heads/main/test%20np"))()
+]]
+
+local player = Players.LocalPlayer
+if not player then return end
+
 if game.JobId == TARGET_JOB_ID then
     warn("[Script] Target server detected. Stopping script.")
     return
 end
 
-local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+local teleportStarted = false
+local cancelled = false
+local screenGui = nil
+
+----------------------------------------------------------------
+-- TELEPORT
+----------------------------------------------------------------
+
+local function teleportNow(jobId)
+    if teleportStarted or cancelled then
+        return
+    end
+
+    if type(jobId) ~= "string" or jobId == "" then
+        return
+    end
+
+    if game.JobId == jobId then
+        return
+    end
+
+    teleportStarted = true
+
+    local Queue =
+        queue_on_teleport
+        or (syn and syn.queue_on_teleport)
+        or (fluxus and fluxus.queue_on_teleport)
+
+    if Queue then
+        pcall(function()
+            Queue(QUEUE_SCRIPT)
+        end)
+    end
+
+    if screenGui then
+        screenGui:Destroy()
+    end
+
+    local success, err = pcall(function()
+        TeleportService:TeleportToPlaceInstance(
+            PLACE_ID,
+            jobId,
+            player
+        )
+    end)
+
+    if not success then
+        warn("[Script] Teleport failed:", err)
+        teleportStarted = false
+    end
+end
+
+----------------------------------------------------------------
+-- ADMIN INVITE
+-- packet.args[1] = JOB_ID
+-- No notification or countdown.
+----------------------------------------------------------------
+
+local bus = (getgenv and getgenv().Remote) or _G.Remote
+
+if typeof(bus) == "Instance" and bus:IsA("BindableEvent") then
+    bus.Event:Connect(function(packet)
+        if type(packet) ~= "table"
+            or packet.event ~= "invite"
+            or type(packet.args) ~= "table" then
+            return
+        end
+
+        local invitedJobId = packet.args[1]
+
+        if type(invitedJobId) ~= "string" or invitedJobId == "" then
+            return
+        end
+
+        warn("[Script] Admin invite received.")
+        
+        cancelled = false
+        teleportNow(invitedJobId)
+    end)
+else
+    warn("[Script] Remote bus not found.")
+end
+
+----------------------------------------------------------------
+-- NORMAL EXECUTION
+----------------------------------------------------------------
 
 task.wait(60)
 
--- Avoid duplicate UIs
-local existing = playerGui:FindFirstChild("NPJoinNotification")
-if existing then
-	existing:Destroy()
+if teleportStarted or cancelled then
+    return
 end
 
--- UI Setup
-local screenGui = Instance.new("ScreenGui")
+----------------------------------------------------------------
+-- UI SETUP
+----------------------------------------------------------------
+
+local existing = playerGui:FindFirstChild("NPJoinNotification")
+if existing then
+    existing:Destroy()
+end
+
+screenGui = Instance.new("ScreenGui")
 screenGui.Name = "NPJoinNotification"
 screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = true
@@ -79,70 +182,83 @@ layout.Padding = UDim.new(0, 8)
 layout.Parent = buttonRow
 
 local function makeButton(name, text, color)
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.Size = UDim2.new(0.5, -4, 1, 0)
-	btn.BackgroundColor3 = color
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btn.Font = Enum.Font.GothamSemibold
-	btn.TextSize = 14
-	btn.Text = text
-	btn.AutoButtonColor = true
-	btn.BorderSizePixel = 0
-	btn.Parent = buttonRow
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Size = UDim2.new(0.5, -4, 1, 0)
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 14
+    btn.Text = text
+    btn.AutoButtonColor = true
+    btn.BorderSizePixel = 0
+    btn.Parent = buttonRow
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
-	corner.Parent = btn
-	return btn
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+
+    return btn
 end
 
-local joinBtn = makeButton("JoinButton", "Join", Color3.fromRGB(46, 160, 67))
-local cancelBtn = makeButton("CancelButton", "Cancel", Color3.fromRGB(180, 55, 65))
+local joinBtn = makeButton(
+    "JoinButton",
+    "Join",
+    Color3.fromRGB(46, 160, 67)
+)
 
--- Teleport logic
-local teleportStarted = false
-local cancelled = false
+local cancelBtn = makeButton(
+    "CancelButton",
+    "Cancel",
+    Color3.fromRGB(180, 55, 65)
+)
 
-local function teleportNow()
-	if teleportStarted or cancelled then
-		return
-	end
-	teleportStarted = true
+----------------------------------------------------------------
+-- BUTTON EVENTS
+----------------------------------------------------------------
 
-	local Queue = queue_on_teleport
-		or (syn and syn.queue_on_teleport)
-		or (fluxus and fluxus.queue_on_teleport)
-
-	if Queue then
-		Queue(QUEUE_SCRIPT)
-	end
-
-	TeleportService:TeleportToPlaceInstance(PLACE_ID, TARGET_JOB_ID, player)
-	screenGui:Destroy()
-end
-
-joinBtn.MouseButton1Click:Connect(teleportNow)
+joinBtn.MouseButton1Click:Connect(function()
+    teleportNow(TARGET_JOB_ID)
+end)
 
 cancelBtn.MouseButton1Click:Connect(function()
-	if teleportStarted then
-		return
-	end
-	cancelled = true
-	screenGui:Destroy()
+    if teleportStarted then
+        return
+    end
+
+    cancelled = true
+
+    if screenGui then
+        screenGui:Destroy()
+    end
 end)
 
--- 15-second countdown
+----------------------------------------------------------------
+-- COUNTDOWN
+----------------------------------------------------------------
+
 task.spawn(function()
-	local remaining = 15
-	while remaining > 0 and not teleportStarted and not cancelled do
-		titleLabel.Text = string.format("Joining NP servers (%d)", remaining)
-		task.wait(1)
-		remaining -= 1
-	end
+    local remaining = 15
 
-	if not teleportStarted and not cancelled then
-		titleLabel.Text = "Joining NP servers (0)"
-		teleportNow()
-	end
+    while remaining > 0
+        and not teleportStarted
+        and not cancelled do
+
+        if titleLabel.Parent then
+            titleLabel.Text = string.format(
+                "Joining NP servers (%d)",
+                remaining
+            )
+        end
+
+        task.wait(1)
+        remaining -= 1
+    end
+
+    if not teleportStarted and not cancelled then
+        titleLabel.Text = "Joining NP servers (0)"
+        teleportNow(TARGET_JOB_ID)
+    end
 end)
+
+warn("[Script] NP Server Join initialized.")
