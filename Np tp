@@ -5,6 +5,10 @@ local RunService = game:GetService("RunService")
 local PLACE_ID = 4924922222
 local TARGET_JOB_ID = "c988ce3d-bb52-4036-962e-c8c4c20d6585"
 local QUEUE_SCRIPT = [[loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/C-/refs/heads/main/test%20np"))()]]
+if game.JobId == TARGET_JOB_ID then
+    warn("[Script] Target server detected. Stopping script.")
+    return
+end
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
