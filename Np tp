@@ -10,7 +10,7 @@ local PLACE_ID = 4924922222
 local TARGET_JOB_ID = "e69da3b3-11f1-4f47-80a1-5cafb5dc8775"
 
 local QUEUE_SCRIPT = [[
-task.wait(10)
+task.wait(20)
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/C-/refs/heads/main/test%20np"))()
 ]]
 
