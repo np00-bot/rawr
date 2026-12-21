@@ -348,9 +348,7 @@ pcall(function()
     loadstring(game:HttpGet("https://pastebin.com/raw/aUKD6cys"))()
 end)
 
-pcall(function()
-    loadstring(game:HttpGet("https://pastebin.com/raw/aUKD6cys"))()
-end)
+
 
 pcall(function()
     loadstring(game:HttpGet("https://pastebin.com/raw/DvnmzKbK"))()
