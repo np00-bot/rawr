@@ -344,6 +344,10 @@ pcall(function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Bindable%20connection'))()
 end)
 
+pcall(function()
+    loadstring(game:HttpGet("https://pastebin.com/raw/aUKD6cys"))()
+end)
+
 task.wait(30)
 pcall(function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Np%20tp'))()
