@@ -1,7 +1,7 @@
 pcall(function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
 end)
-_G.npserverid = "f9d89376-c8ff-4131-8400-984c78db8643"
+_G.npserverid = "69a7b192-adad-495c-9dae-5b4596be4589"
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
