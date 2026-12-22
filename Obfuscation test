@@ -139,6 +139,8 @@ _G.s = math.floor(os.time() / 43200) % 2 == 0 and A or B
 
 
 return {
+
+{"NP Builds😋", "https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Remote%20sender%20v2"},
 {"NP servers⚠️", "https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Np%20tp"},
 {"informationℹ️", "https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Information"},
 {"shaders✨", "https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/eye"},
