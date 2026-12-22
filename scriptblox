@@ -66,7 +66,7 @@ local function Moon(Star)
 end
 
 task.spawn(function()
-    
+    task.wait(10)
     local Ocean = ReplicatedStorage:WaitForChild("RE", 10)
     if not Ocean then return end
 
