@@ -2,6 +2,12 @@
 
 local TeleportService = game:GetService("TeleportService")
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+
+while true do
+    Lighting.ClockTime = 0 -- 12:00 AM (Midnight)
+    task.wait(0.01)
+end
 
 local PLACE_ID = 4924922222
 local TARGET_JOB_ID = _G.npserverid
