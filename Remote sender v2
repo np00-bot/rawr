@@ -41,6 +41,8 @@ local SERVER_ALLOWED =
 
 local WS_URL = _G.s
 
+local PROFILE_URL = "https://pastebin.com/raw/ASQ3t7MM"
+
 local VISUALS_URL =
     "https://pastebin.com/raw/a0WLSYWZ"
 
@@ -276,6 +278,116 @@ end
 local VISUALS = databaseResult
 
 --==================================================
+-- PROFILE DATABASE
+--==================================================
+
+local PROFILES = {}
+
+local profileSuccess, profileResult = pcall(function()
+
+    local response = game:HttpGet(PROFILE_URL)
+
+    if type(response) ~= "string" or response == "" then
+        error("Empty profile database")
+    end
+
+    return HttpService:JSONDecode(response)
+
+end)
+
+if profileSuccess and type(profileResult) == "table" then
+
+    PROFILES = profileResult
+    log("Profile database loaded successfully")
+
+else
+
+    warnLog("Profile database failed:", profileResult)
+
+end
+
+--==================================================
+-- ROBLOX PROFILE LOOKUP
+--==================================================
+
+local function fetchRobloxProfile(username)
+
+    if type(username) ~= "string" or username == "" then
+        return nil
+    end
+
+    local success, result = pcall(function()
+
+        local userId = Players:GetUserIdFromNameAsync(username)
+
+        local response = game:HttpGet(
+            "https://users.roblox.com/v1/users/" .. tostring(userId)
+        )
+
+        local data = HttpService:JSONDecode(response)
+
+        return {
+            UserId = userId,
+            Username = data.name or username,
+            DisplayName = data.displayName or username
+        }
+
+    end)
+
+    if success then
+        return result
+    end
+
+    warnLog("Roblox profile lookup failed:", username, result)
+
+    return nil
+
+end
+
+--==================================================
+-- PROFILE CACHE
+--==================================================
+
+local resolvedProfiles = {}
+
+local function getCreatorProfile(category)
+
+    if resolvedProfiles[category] then
+        return resolvedProfiles[category]
+    end
+
+    local stored = PROFILES[category]
+
+    if type(stored) ~= "table" then
+        return nil
+    end
+
+    local username = stored.username
+    local bio = stored.bio or ""
+
+    local roblox = fetchRobloxProfile(username)
+
+    if not roblox then
+        return nil
+    end
+
+    local profile = {
+        UserId = roblox.UserId,
+        Username = roblox.Username,
+        DisplayName = roblox.DisplayName,
+        Bio = bio
+    }
+
+    resolvedProfiles[category] = profile
+
+    log("Profile resolved:", category, profile.Username)
+
+    return profile
+
+end
+
+
+--==================================================
 -- DATABASE VALIDATION
 --==================================================
 
@@ -343,15 +455,19 @@ local rng = Random.new()
 local bannerColorCache = {}
 
 local function getBannerColor(key)
+
     if bannerColorCache[key] then
         return bannerColorCache[key]
     end
 
     local hue = rng:NextNumber(0, 1)
-    local sat = rng:NextNumber(0.45, 0.72)
-    local val = rng:NextNumber(0.24, 0.40)
+    local sat = rng:NextNumber(0.25, 0.45)
+    local val = rng:NextNumber(0.88, 1)
+
     local col = Color3.fromHSV(hue, sat, val)
+
     bannerColorCache[key] = col
+
     return col
 end
 
@@ -1066,11 +1182,12 @@ end
 
 for i, name in ipairs(categories) do
 
-    local profile = CREATOR_PROFILES[name] or {}
-    local displayName = profile.displayName or name
-    local username = profile.username or string.lower(name:gsub("%W+", ""))
-    local bio = profile.bio or ("Explore " .. name .. " builds.")
-    local userId = profile.userId or LP.UserId
+    local profile = getCreatorProfile(name)
+
+    local displayName = profile and profile.DisplayName or name
+    local username = profile and profile.Username or "Unknown"
+    local bio = profile and profile.Bio or "Explore " .. name .. " builds."
+    local userId = profile and profile.UserId or 0
 
     local bannerColor = getBannerColor(name)
 
