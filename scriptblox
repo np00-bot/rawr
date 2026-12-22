@@ -410,7 +410,185 @@ Instance.new("UICorner", ReopenBtn).CornerRadius = UDim.new(0, 25)
 MakeDraggable(ReopenBtn, ReopenBtn)
 
 
+--================================
+-- np server billboard
+--=======================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+-- SERVER CHECK
+if tostring(_G.npserverid) ~= tostring(game.JobId) then
+    return
+end
+
+-- CLEANUP
+local old = workspace:FindFirstChild("NothingPanelHologram")
+if old then
+    old:Destroy()
+end
+
+local folder = Instance.new("Folder")
+folder.Name = "NothingPanelHologram"
+folder.Parent = workspace
+
+-- SETTINGS
+local CENTER = Vector3.new(-27, 3, -23)
+local SCALE = 1.2
+
+local CYAN = Color3.fromRGB(0, 210, 255)
+local WHITE = Color3.fromRGB(230, 250, 255)
+
+local function makePart(name, size, color, material, transparency)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size * SCALE
+    p.Anchored = true
+    p.CanCollide = false
+    p.CanTouch = false
+    p.CanQuery = false
+    p.Material = material
+    p.Color = color
+    p.Transparency = transparency or 0
+    p.Parent = folder
+    return p
+end
+
+-- MAIN HOLOGRAM
+local backing = makePart(
+    "HologramCore",
+    Vector3.new(19, 2.8, 0.18),
+    Color3.fromRGB(8, 20, 40),
+    Enum.Material.Glass,
+    0.18
+)
+
+-- NEON BORDERS
+local bars = {
+    {
+        size = Vector3.new(19, 0.07, 0.08),
+        offset = Vector3.new(0, 1.4, -0.13)
+    },
+    {
+        size = Vector3.new(19, 0.07, 0.08),
+        offset = Vector3.new(0, -1.4, -0.13)
+    },
+    {
+        size = Vector3.new(0.07, 2.8, 0.08),
+        offset = Vector3.new(-9.5, 0, -0.13)
+    },
+    {
+        size = Vector3.new(0.07, 2.8, 0.08),
+        offset = Vector3.new(9.5, 0, -0.13)
+    }
+}
+
+local borderParts = {}
+
+for _, data in ipairs(bars) do
+    local p = makePart(
+        "NeonBorder",
+        data.size,
+        CYAN,
+        Enum.Material.Neon
+    )
+
+    table.insert(borderParts, {
+        part = p,
+        offset = data.offset * SCALE
+    })
+end
+
+-- TEXT
+local surface = Instance.new("SurfaceGui")
+surface.Face = Enum.NormalId.Front
+surface.CanvasSize = Vector2.new(3200, 600)
+surface.LightInfluence = 0
+surface.Parent = backing
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.fromScale(1, 1)
+title.BackgroundTransparency = 1
+title.RichText = true
+title.Text = '<b>NOTHING PANEL SERVER</b>'
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 270
+title.TextColor3 = WHITE
+title.TextStrokeColor3 = CYAN
+title.TextStrokeTransparency = 0.35
+title.Parent = surface
+
+-- PARTICLE SOURCE
+local emitterPart = makePart(
+    "ParticleSource",
+    Vector3.new(1, 1, 1),
+    WHITE,
+    Enum.Material.SmoothPlastic,
+    1
+)
+
+local particles = Instance.new("ParticleEmitter")
+particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+particles.Rate = 18
+particles.Lifetime = NumberRange.new(1, 2.5)
+particles.Speed = NumberRange.new(1, 3)
+particles.SpreadAngle = Vector2.new(180, 180)
+particles.LightEmission = 1
+particles.Size = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 0.3),
+    NumberSequenceKeypoint.new(1, 0)
+})
+particles.Color = ColorSequence.new(CYAN, WHITE)
+particles.Parent = emitterPart
+
+-- ANIMATION
+local start = os.clock()
+
+local connection
+
+connection = RunService.RenderStepped:Connect(function()
+    if not folder.Parent then
+        connection:Disconnect()
+        return
+    end
+
+    local camera = workspace.CurrentCamera
+    if not camera then return end
+
+    local t = os.clock() - start
+
+    local position = CENTER + Vector3.new(
+        0,
+        7 + math.sin(t * 1.2) * 0.25,
+        0
+    )
+
+    -- FACE CAMERA
+    local direction = camera.CFrame.Position - position
+
+    if direction.Magnitude > 0.01 then
+        local facing = CFrame.lookAt(
+            position,
+            camera.CFrame.Position
+        )
+
+        backing.CFrame = facing
+
+        for _, data in ipairs(borderParts) do
+            data.part.CFrame = facing * CFrame.new(data.offset)
+        end
+
+        emitterPart.CFrame = facing
+    end
+end)
+
+print("[Nothing Panel] 2X Hologram Activated!")
+
+
+--====================================
 -- loadstring loads
+--=====================================
+
 local success, Payloads = pcall(function()
     return loadstring(game:HttpGet(
         "https://raw.githubusercontent.com/np00-bot/rawr/refs/heads/main/Obfuscation%20test"
