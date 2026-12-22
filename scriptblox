@@ -123,7 +123,7 @@ local function MakeDraggable(guiObject, dragArea)
     end)
 end
 
---main ui
+--[[
 -- MAIN APP WINDOW
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
@@ -263,8 +263,151 @@ ReopenBtn.Visible = false
 ReopenBtn.Parent = ScreenGui
 Instance.new("UICorner", ReopenBtn).CornerRadius = UDim.new(0, 25)
 MakeDraggable(ReopenBtn, ReopenBtn)
+]]
 --  KEY AUTHENTICATION SYSTEM
+-- MAIN UI
+-- MAIN APP WINDOW
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0.4, 0, 0.55, 0)
+MainFrame.Position = UDim2.new(0.3, 0, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
 
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
+
+-- TOPBAR
+local Topbar = Instance.new("Frame")
+Topbar.Size = UDim2.new(1, 0, 0, 35)
+Topbar.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+Topbar.BorderSizePixel = 0
+Topbar.Parent = MainFrame
+MakeDraggable(MainFrame, Topbar)
+Instance.new("UICorner", Topbar).CornerRadius = UDim.new(0, 8)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -80, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Nothing Panel"
+Title.TextColor3 = Color3.fromRGB(0, 0, 0)
+Title.TextSize = 15
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Topbar
+
+-- WINDOW CONTROLS
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 35, 0, 35)
+CloseBtn.Position = UDim2.new(1, -35, 0, 0)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+CloseBtn.TextSize = 16
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Parent = Topbar
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 35, 0, 35)
+MinimizeBtn.Position = UDim2.new(1, -70, 0, 0)
+MinimizeBtn.BackgroundTransparency = 1
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+MinimizeBtn.TextSize = 20
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.Parent = Topbar
+
+-- CONFIRMATION OVERLAY
+local ConfirmFrame = Instance.new("Frame")
+ConfirmFrame.Size = UDim2.new(1, 0, 1, 0)
+ConfirmFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+ConfirmFrame.BackgroundTransparency = 0.65
+ConfirmFrame.BorderSizePixel = 0
+ConfirmFrame.Visible = false
+ConfirmFrame.ZIndex = 10
+ConfirmFrame.Parent = MainFrame
+Instance.new("UICorner", ConfirmFrame).CornerRadius = UDim.new(0, 8)
+
+local A = "wss://server1.vpacc1122.workers.dev/ws"
+local B = "wss://server2-dot.guys30341.workers.dev/ws"
+_G.s = math.floor(os.time() / 43200) % 2 == 0 and A or B
+
+local ConfirmBox = Instance.new("Frame")
+ConfirmBox.Size = UDim2.new(0.7, 0, 0.4, 0)
+ConfirmBox.Position = UDim2.new(0.15, 0, 0.3, 0)
+ConfirmBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ConfirmBox.BorderSizePixel = 0
+ConfirmBox.ZIndex = 11
+ConfirmBox.Parent = ConfirmFrame
+Instance.new("UICorner", ConfirmBox).CornerRadius = UDim.new(0, 8)
+
+local PromptText = Instance.new("TextLabel")
+PromptText.Size = UDim2.new(1, 0, 0.5, 0)
+PromptText.BackgroundTransparency = 1
+PromptText.Text = "Do you want to close script?"
+PromptText.TextColor3 = Color3.fromRGB(0, 0, 0)
+PromptText.Font = Enum.Font.GothamBold
+PromptText.TextSize = 14
+PromptText.ZIndex = 11
+PromptText.Parent = ConfirmBox
+
+local YesBtn = Instance.new("TextButton")
+YesBtn.Size = UDim2.new(0.4, 0, 0.35, 0)
+YesBtn.Position = UDim2.new(0.08, 0, 0.55, 0)
+YesBtn.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+YesBtn.Text = "Yes"
+YesBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+YesBtn.Font = Enum.Font.GothamBold
+YesBtn.TextSize = 13
+YesBtn.ZIndex = 11
+YesBtn.Parent = ConfirmBox
+Instance.new("UICorner", YesBtn).CornerRadius = UDim.new(0, 6)
+
+local NoBtn = Instance.new("TextButton")
+NoBtn.Size = UDim2.new(0.4, 0, 0.35, 0)
+NoBtn.Position = UDim2.new(0.52, 0, 0.55, 0)
+NoBtn.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+NoBtn.Text = "No"
+NoBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+NoBtn.Font = Enum.Font.GothamBold
+NoBtn.TextSize = 13
+NoBtn.ZIndex = 11
+NoBtn.Parent = ConfirmBox
+Instance.new("UICorner", NoBtn).CornerRadius = UDim.new(0, 6)
+
+-- SCROLL LIST
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Size = UDim2.new(1, -20, 1, -50)
+ScrollFrame.Position = UDim2.new(0, 10, 0, 45)
+ScrollFrame.BackgroundTransparency = 1
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollFrame.Parent = MainFrame
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Padding = UDim.new(0, 8)
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Parent = ScrollFrame
+
+-- REOPEN BUTTON
+local ReopenBtn = Instance.new("TextButton")
+ReopenBtn.Size = UDim2.new(0, 50, 0, 50)
+ReopenBtn.Position = UDim2.new(0, 20, 0.5, -25)
+ReopenBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ReopenBtn.Text = "NP"
+ReopenBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+ReopenBtn.TextSize = 14
+ReopenBtn.Font = Enum.Font.GothamBold
+ReopenBtn.Visible = false
+ReopenBtn.Parent = ScreenGui
+Instance.new("UICorner", ReopenBtn).CornerRadius = UDim.new(0, 25)
+MakeDraggable(ReopenBtn, ReopenBtn)
 
 
 -- loadstring loads
