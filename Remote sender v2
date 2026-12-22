@@ -53,52 +53,7 @@ local ARG_EVENT = "NPVisual_SendArg"
 
 local TAG = "[NPVisual]"
 
--- Optional creator profile metadata per category:
--- { userId = 1, displayName = "...", username = "...", bio = "..." }
--- Falls back to LocalPlayer avatar/info if userId isn't set or lookup fails.
-local CREATOR_PROFILES = {
-    Home = {
-        userId = LP.UserId,
-        displayName = "NP Builds Hub",
-        username = "nothingpanel",
-        bio = "Upload your builds, join Discord & open a ticket."
-    },
-    Wings = {
-        displayName = "Wings Pack",
-        username = "wings_builder",
-        bio = "Animated wing visuals and aura toggles."
-    },
-    Dex = {
-        displayName = "Dex Suite",
-        username = "dex_dev",
-        bio = "Explorer and inspection visual utilities."
-    },
-    Sam = {
-        displayName = "Sam Builds",
-        username = "sam_creates",
-        bio = "Custom server effects crafted by Sam."
-    },
-    Walk = {
-        displayName = "Walk Styles",
-        username = "motion_lab",
-        bio = "Movement animations and stride overrides."
-    },
-    ["DANGER☠️"] = {
-        displayName = "Danger Zone",
-        username = "hazard_np",
-        bio = "High-impact chaotic visuals and screen FX."
-    },
-    ["EPIC🔥"] = {
-        displayName = "Epic Showcase",
-        username = "epic_builds",
-        bio = "Featured community builds with heavy VFX."
-    },
-    ["✨GOD🤯"] = {
-        displayName = "God Tier",
-        username = "god_tier_np",
-        bio = "Flagship server builds and rare presets."
-    }
-}
+
 
 --==================================================
 -- DEBUG
