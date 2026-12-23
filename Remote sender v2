@@ -1,9 +1,8 @@
-
 --[[
     NOTHING PANEL - SERVER BUILDS
 
     FEATURES:
-    - External Pastebin JSON database
+    - External Pastebin JSON database (supports nested {username, bio, visuals} & legacy arrays)
     - Full-width scrollable banner tabs
     - Avatar + DisplayName + @username + bio
     - Dedicated scrollable tab detail frame
@@ -195,35 +194,6 @@ local argConnection = argEvent.Event:Connect(function(event, args)
 end)
 
 --==================================================
--- LOAD EXTERNAL VISUAL DATABASE
---==================================================
-
-local databaseSuccess, databaseResult = pcall(function()
-
-    local response = game:HttpGet(VISUALS_URL)
-
-    if type(response) ~= "string" or response == "" then
-        error("Empty database response")
-    end
-
-    return HttpService:JSONDecode(response)
-
-end)
-
-if not databaseSuccess or type(databaseResult) ~= "table" then
-
-    warnLog("Database loading failed:", databaseResult)
-    databaseResult = {}
-
-else
-
-    log("Visual database loaded successfully")
-
-end
-
-local VISUALS = databaseResult
-
---==================================================
 -- PROFILE DATABASE
 --==================================================
 
@@ -249,6 +219,51 @@ if profileSuccess and type(profileResult) == "table" then
 else
 
     warnLog("Profile database failed:", profileResult)
+
+end
+
+--==================================================
+-- LOAD EXTERNAL VISUAL DATABASE
+--==================================================
+
+local databaseSuccess, databaseResult = pcall(function()
+
+    local response = game:HttpGet(VISUALS_URL)
+
+    if type(response) ~= "string" or response == "" then
+        error("Empty database response")
+    end
+
+    return HttpService:JSONDecode(response)
+
+end)
+
+local VISUALS = {}
+
+if not databaseSuccess or type(databaseResult) ~= "table" then
+
+    warnLog("Database loading failed:", databaseResult)
+
+else
+
+    for category, value in pairs(databaseResult) do
+        if type(category) == "string" and type(value) == "table" then
+            if type(value.visuals) == "table" then
+                VISUALS[category] = value.visuals
+
+                if not PROFILES[category] and type(value.username) == "string" then
+                    PROFILES[category] = {
+                        username = value.username,
+                        bio = value.bio or ""
+                    }
+                end
+            else
+                VISUALS[category] = value
+            end
+        end
+    end
+
+    log("Visual database loaded successfully")
 
 end
 
@@ -773,24 +788,9 @@ local function executeVisual(visual, button)
 
     button:SetAttribute("Busy", true)
 
-    local timer = create("TextLabel", {
-        Name = "Cooldown",
-        Size = UDim2.fromOffset(40*S, 22*S),
-        Position = UDim2.new(1, -50*S, 0.5, -11*S),
-        BackgroundColor3 = GREEN,
-        Text = "10s",
-        TextColor3 = BG,
-        TextSize = 10*S,
-        Font = Enum.Font.GothamBold,
-        BorderSizePixel = 0,
-        ZIndex = 3
-    }, button)
-
-    create("UICorner", {
-        CornerRadius = UDim.new(0, 5*S)
-    }, timer)
-
     task.spawn(function()
+
+        local sendOk = false
 
         local success, err = pcall(function()
 
@@ -805,6 +805,7 @@ local function executeVisual(visual, button)
                 end
 
                 activeVisuals[name] = nil
+                sendOk = true
 
             else
 
@@ -823,6 +824,7 @@ local function executeVisual(visual, button)
                 end
 
                 activeVisuals[name] = true
+                sendOk = true
 
             end
 
@@ -832,18 +834,39 @@ local function executeVisual(visual, button)
             warnLog("Execution error:", err)
         end
 
-        for i = 10, 1, -1 do
+        if sendOk and button and button.Parent then
 
-            if timer.Parent then
-                timer.Text = i .. "s"
+            local timer = create("TextLabel", {
+                Name = "Cooldown",
+                Size = UDim2.fromOffset(40*S, 22*S),
+                Position = UDim2.new(1, -50*S, 0.5, -11*S),
+                BackgroundColor3 = GREEN,
+                Text = "10s",
+                TextColor3 = BG,
+                TextSize = 10*S,
+                Font = Enum.Font.GothamBold,
+                BorderSizePixel = 0,
+                ZIndex = 3
+            }, button)
+
+            create("UICorner", {
+                CornerRadius = UDim.new(0, 5*S)
+            }, timer)
+
+            for i = 10, 1, -1 do
+
+                if timer.Parent then
+                    timer.Text = i .. "s"
+                end
+
+                task.wait(1)
+
             end
 
-            task.wait(1)
+            if timer and timer.Parent then
+                timer:Destroy()
+            end
 
-        end
-
-        if timer and timer.Parent then
-            timer:Destroy()
         end
 
         if button and button.Parent then
@@ -853,7 +876,7 @@ local function executeVisual(visual, button)
         globalBusy = false
         refreshButtons()
 
-        if selected and openTabFrame and detailFrame.Visible then
+        if sendOk and selected and openTabFrame and detailFrame.Visible then
             openTabFrame(selected)
         end
 
@@ -1113,13 +1136,15 @@ local CATEGORIES = {"Home"}
 
 for category, data in pairs(VISUALS) do
 
-    if type(category) == "string" and type(data) == "table" then
+    if type(category) == "string" and type(data) == "table" and category ~= "Home" then
         table.insert(CATEGORIES, category)
     end
 
 end
 
 table.sort(CATEGORIES, function(a, b)
+    if a == "Home" then return true end
+    if b == "Home" then return false end
     return a < b
 end)
 
@@ -1301,7 +1326,7 @@ header.InputBegan:Connect(function(input)
 
 end)
 
-UIS.InputChanged:Connect(function(input)
+local dragConn = UIS.InputChanged:Connect(function(input)
 
     if dragging and dragStart and startPos then
 
@@ -1366,7 +1391,7 @@ reopen.InputBegan:Connect(function(input)
 
 end)
 
-UIS.InputChanged:Connect(function(input)
+local reopenDragConn = UIS.InputChanged:Connect(function(input)
 
     if reopenDragging and reopenStart and reopenPosition then
 
@@ -1411,6 +1436,14 @@ close.MouseButton1Click:Connect(function()
 
     if argConnection then
         argConnection:Disconnect()
+    end
+
+    if dragConn then
+        dragConn:Disconnect()
+    end
+
+    if reopenDragConn then
+        reopenDragConn:Disconnect()
     end
 
     if env[ARG_EVENT] == argEvent then
