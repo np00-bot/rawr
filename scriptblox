@@ -417,6 +417,8 @@ MakeDraggable(ReopenBtn, ReopenBtn)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+task.spawn(function()
+
 -- SERVER CHECK
 if tostring(_G.npserverid) ~= tostring(game.JobId) then
     return
@@ -583,6 +585,7 @@ connection = RunService.RenderStepped:Connect(function()
 end)
 
 print("[Nothing Panel] 2X Hologram Activated!")
+end)
 
 
 --====================================
