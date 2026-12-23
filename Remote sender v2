@@ -1,11 +1,13 @@
+
 --[[
     NOTHING PANEL - SERVER BUILDS
 
     FEATURES:
     - External Pastebin JSON database
-    - Full-width scrollable banner tabs (30px gap, random banner colors, avatar + displayName + @username + bio)
-    - Dedicated scrollable tab frame on click (5px gap, title + bio buttons)
-    - Home banner tab + Discord upload instructions
+    - Full-width scrollable banner tabs
+    - Avatar + DisplayName + @username + bio
+    - Dedicated scrollable tab detail frame
+    - Home banner + Discord instructions
     - Wrong server warning overlay
     - WebSocket visual execution
     - External argument receiver
@@ -42,18 +44,11 @@ local SERVER_ALLOWED =
 local WS_URL = _G.s
 
 local PROFILE_URL = "https://pastebin.com/raw/ASQ3t7MM"
-
-local VISUALS_URL =
-    "https://pastebin.com/raw/a0WLSYWZ"
-
-local DISCORD_URL =
-    "https://discord.gg/XcXxvWFsCs"
+local VISUALS_URL = "https://pastebin.com/raw/a0WLSYWZ"
+local DISCORD_URL = "https://discord.gg/XcXxvWFsCs"
 
 local ARG_EVENT = "NPVisual_SendArg"
-
 local TAG = "[NPVisual]"
-
-
 
 --==================================================
 -- DEBUG
@@ -141,7 +136,6 @@ local function send(event, args)
     end
 
     local success, payload = pcall(function()
-
         return HttpService:JSONEncode({
             type = "remote",
             event = event,
@@ -149,7 +143,6 @@ local function send(event, args)
             username = LP.Name,
             displayName = LP.DisplayName
         })
-
     end)
 
     if not success then
@@ -167,7 +160,6 @@ local function send(event, args)
     end
 
     log("Sent:", event)
-
     return true
 end
 
@@ -198,8 +190,8 @@ local argConnection = argEvent.Event:Connect(function(event, args)
     end
 
     log("External event received:", event)
-
     send(event, args)
+
 end)
 
 --==================================================
@@ -221,7 +213,6 @@ end)
 if not databaseSuccess or type(databaseResult) ~= "table" then
 
     warnLog("Database loading failed:", databaseResult)
-
     databaseResult = {}
 
 else
@@ -294,7 +285,6 @@ local function fetchRobloxProfile(username)
     end
 
     warnLog("Roblox profile lookup failed:", username, result)
-
     return nil
 
 end
@@ -341,7 +331,6 @@ local function getCreatorProfile(category)
 
 end
 
-
 --==================================================
 -- DATABASE VALIDATION
 --==================================================
@@ -355,20 +344,18 @@ for category, entries in pairs(VISUALS) do
 
     else
 
-        for index, visual in ipairs(entries) do
+        for index = #entries, 1, -1 do
+
+            local visual = entries[index]
 
             if type(visual) ~= "table"
                 or type(visual[1]) ~= "string"
                 or type(visual[2]) ~= "string"
                 or type(visual[3]) ~= "string" then
 
-                warnLog(
-                    "Invalid visual:",
-                    category,
-                    index
-                )
+                warnLog("Invalid visual:", category, index)
+                table.remove(entries, index)
 
-                entries[index] = nil
             end
 
         end
@@ -398,12 +385,13 @@ local function create(class, props, parent)
     local obj = Instance.new(class)
 
     for k, v in pairs(props) do
-        (obj :: any)[k] = v
+        obj[k] = v
     end
 
     obj.Parent = parent
 
     return obj
+
 end
 
 local rng = Random.new()
@@ -424,36 +412,48 @@ local function getBannerColor(key)
     bannerColorCache[key] = col
 
     return col
+
 end
 
 local avatarCache = {}
 
 local function loadAvatarAsync(userId, imageLabel)
+
     if not userId or userId <= 0 then return end
 
     if avatarCache[userId] then
+
         if imageLabel and imageLabel.Parent then
             imageLabel.Image = avatarCache[userId]
         end
+
         return
     end
 
     task.spawn(function()
+
         local ok, content = pcall(function()
+
             return Players:GetUserThumbnailAsync(
                 userId,
                 Enum.ThumbnailType.HeadShot,
                 Enum.ThumbnailSize.Size150x150
             )
+
         end)
 
         if ok and type(content) == "string" and content ~= "" then
+
             avatarCache[userId] = content
+
             if imageLabel and imageLabel.Parent then
                 imageLabel.Image = content
             end
+
         end
+
     end)
+
 end
 
 --==================================================
@@ -585,7 +585,7 @@ create("UIStroke", {
 }, reopen)
 
 --==================================================
--- CONTENT (FULL-WIDTH TAB BANNERS + TAB DETAIL FRAME)
+-- CONTENT
 --==================================================
 
 local content = create("Frame", {
@@ -594,7 +594,6 @@ local content = create("Frame", {
     BackgroundTransparency = 1
 }, main)
 
--- Scrollable list of full-width tab banners (30*S gap)
 local tabsFrame = create("ScrollingFrame", {
     Name = "TabsBannerList",
     Size = UDim2.fromScale(1, 1),
@@ -624,7 +623,6 @@ local tabLayout = create("UIListLayout", {
     SortOrder = Enum.SortOrder.LayoutOrder
 }, tabsFrame)
 
--- New scrollable frame opened when a tab banner is clicked (5*S button gap)
 local detailFrame = create("Frame", {
     Name = "TabDetailFrame",
     Size = UDim2.fromScale(1, 1),
@@ -707,11 +705,12 @@ local listLayout = create("UIListLayout", {
 --==================================================
 
 local function updateCanvas(frame, layout, extraPad)
-    local pad = extraPad or 20*S
+
     frame.CanvasSize = UDim2.fromOffset(
         0,
-        layout.AbsoluteContentSize.Y + pad
+        layout.AbsoluteContentSize.Y + (extraPad or 20*S)
     )
+
 end
 
 tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
@@ -739,10 +738,8 @@ local function refreshButtons()
     for _, button in ipairs(visualButtons) do
 
         if button and button.Parent then
-
             button.Active = not globalBusy
             button.AutoButtonColor = not globalBusy
-
         end
 
     end
@@ -772,7 +769,6 @@ local function executeVisual(visual, button)
 
     local name = visual[2]
     local isWalk = selected == "Walk"
-
     local isActive = activeVisuals[name] == true
 
     button:SetAttribute("Busy", true)
@@ -855,7 +851,6 @@ local function executeVisual(visual, button)
         end
 
         globalBusy = false
-
         refreshButtons()
 
         if selected and openTabFrame and detailFrame.Visible then
@@ -867,7 +862,7 @@ local function executeVisual(visual, button)
 end
 
 --==================================================
--- HOME PAGE INSIDE DETAIL FRAME
+-- HOME PAGE
 --==================================================
 
 local function createHomePage()
@@ -920,7 +915,7 @@ local function createHomePage()
 
         local item = create("Frame", {
             Size = UDim2.new(1, -24*S, 0, 34*S),
-            Position = UDim2.fromOffset(12*S, (74 + (i - 1) * 40)*S),
+            Position = UDim2.fromOffset(12*S, (74 + (i - 1)*40)*S),
             BackgroundColor3 = SURFACE,
             BorderSizePixel = 0
         }, home)
@@ -961,11 +956,6 @@ local function createHomePage()
 
     discord.MouseButton1Click:Connect(function()
 
-        if DISCORD_URL:find("YOUR_INVITE", 1, true) then
-            warnLog("Set your Discord invite URL first")
-            return
-        end
-
         local opened = pcall(function()
             GuiService:OpenBrowserWindow(DISCORD_URL)
         end)
@@ -991,7 +981,7 @@ local function createHomePage()
 end
 
 --==================================================
--- OPEN TAB DETAIL FRAME (BUTTONS WITH TITLE + BIO)
+-- OPEN TAB DETAIL FRAME
 --==================================================
 
 openTabFrame = function(tabName)
@@ -1002,9 +992,11 @@ openTabFrame = function(tabName)
     table.clear(visualButtons)
 
     for _, v in ipairs(list:GetChildren()) do
+
         if v:IsA("GuiObject") and v ~= listLayout then
             v:Destroy()
         end
+
     end
 
     list.CanvasPosition = Vector2.zero
@@ -1032,7 +1024,6 @@ openTabFrame = function(tabName)
         }, list)
 
         return
-
     end
 
     for i, visual in ipairs(data) do
@@ -1108,31 +1099,41 @@ openTabFrame = function(tabName)
 end
 
 backButton.MouseButton1Click:Connect(function()
+
     detailFrame.Visible = false
     tabsFrame.Visible = true
+
 end)
 
 --==================================================
--- FULL-WIDTH BANNER TABS (100% WIDTH, 30*S GAP)
+-- CATEGORY LIST
 --==================================================
 
 local CATEGORIES = {"Home"}
 
 for category, data in pairs(VISUALS) do
-    if type(data) == "table" and type(data.visuals) == "table" then
+
+    if type(category) == "string" and type(data) == "table" then
         table.insert(CATEGORIES, category)
     end
+
 end
 
 table.sort(CATEGORIES, function(a, b)
     return a < b
 end)
 
+--==================================================
+-- FULL-WIDTH BANNER TABS
+--==================================================
+
+for i, name in ipairs(CATEGORIES) do
+
     local profile = getCreatorProfile(name)
 
     local displayName = profile and profile.DisplayName or name
     local username = profile and profile.Username or "Unknown"
-    local bio = profile and profile.Bio or "Explore " .. name .. " builds."
+    local bio = profile and profile.Bio or ("Explore " .. name .. " builds.")
     local userId = profile and profile.UserId or 0
 
     local bannerColor = getBannerColor(name)
@@ -1158,14 +1159,15 @@ end)
         }),
         Rotation = 15
     }, banner)
+
     grad.Enabled = true
 
-    -- Circular profile picture on the left
     local avatarSize = 64*S
+
     local avatar = create("ImageLabel", {
         Name = "Avatar",
         Size = UDim2.fromOffset(avatarSize, avatarSize),
-        Position = UDim2.fromOffset(14*S, (92*S - avatarSize) / 2),
+        Position = UDim2.fromOffset(14*S, (92*S - avatarSize)/2),
         BackgroundColor3 = Color3.fromRGB(20, 20, 24),
         BorderSizePixel = 0,
         Image = ""
@@ -1183,7 +1185,6 @@ end)
 
     loadAvatarAsync(userId, avatar)
 
-    -- Right-side text stack: DisplayName -> @username -> Bio
     local textX = 90*S
     local textW = -104*S
 
@@ -1433,7 +1434,7 @@ end)
 --==================================================
 
 log("Loaded successfully")
-log("Database categories:", #categories)
+log("Database categories:", #CATEGORIES)
 log("Server allowed:", SERVER_ALLOWED)
 log("External receiver:", ARG_EVENT)
 
