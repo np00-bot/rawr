@@ -1116,26 +1116,17 @@ end)
 -- FULL-WIDTH BANNER TABS (100% WIDTH, 30*S GAP)
 --==================================================
 
-local categoryOrder = {
-    "Home",
-    "Wings",
-    "Dex",
-    "Sam",
-    "Walk",
-    "DANGER☠️",
-    "EPIC🔥",
-    "✨GOD🤯"
-}
+local CATEGORIES = {"Home"}
 
-local categories = {}
-
-for _, name in ipairs(categoryOrder) do
-    if name == "Home" or type(VISUALS[name]) == "table" then
-        table.insert(categories, name)
+for category, data in pairs(VISUALS) do
+    if type(data) == "table" and type(data.visuals) == "table" then
+        table.insert(CATEGORIES, category)
     end
 end
 
-for i, name in ipairs(categories) do
+table.sort(CATEGORIES, function(a, b)
+    return a < b
+end)
 
     local profile = getCreatorProfile(name)
 
