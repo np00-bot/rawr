@@ -1,4 +1,3 @@
-
 --!strict
 
 if _G.Pineapple then return end
@@ -62,7 +61,6 @@ local Colors = {
 	Y = Color3.fromRGB(255,183,3), Z = Color3.fromRGB(131,56,236),
 }
 
-
 local Emojis = {
 "😃","😄","😁","😆","😅","😂","🤣","😭","😉","😗",
 "😚","😘","🥰","😍","🤩","🥳","🫠","🙃","🙂","🥲",
@@ -90,6 +88,10 @@ local Emojis = {
 
 local function Name()
 	return Mango.DisplayName ~= "" and Mango.DisplayName or Mango.Name
+end
+
+local function JobId()
+	return game.JobId ~= "" and tostring(game.JobId) or "Studio"
 end
 
 local function Hex(Color)
@@ -144,17 +146,20 @@ _G.Remote = Remote
 
 -- ROBLOX CHAT
 
-local function RobloxChat(Display, Message)
+local function RobloxChat(Display, Message, Job)
 	local Channel = Bottle:FindFirstChild("TextChannels")
 		and Bottle.TextChannels:FindFirstChild("RBXGeneral")
+
+	local Suffix = (type(Job) == "string" and Job ~= "") and (" [" .. Job .. "]") or ""
 
 	if Channel and Channel:IsA("TextChannel")
 		and Bottle.ChatVersion == Enum.ChatVersion.TextChatService then
 
 		local Text = string.format(
-			'<font color="%s">💬 %s</font> <font color="%s">: %s</font>',
+			'<font color="%s">💬 %s%s</font> <font color="%s">: %s</font>',
 			Hex(LetterColor(Display)),
 			Escape(Display),
+			Escape(Suffix),
 			Hex(Settings.Yellow),
 			Escape(Message)
 		)
@@ -168,7 +173,7 @@ local function RobloxChat(Display, Message)
 
 	pcall(function()
 		Cloud:SetCore("ChatMakeSystemMessage", {
-			Text = "💬 " .. Display .. " : " .. Message,
+			Text = "💬 " .. Display .. Suffix .. " : " .. Message,
 			Color = Settings.Yellow,
 			Font = Enum.Font.GothamBlack,
 			TextSize = 17,
@@ -204,19 +209,24 @@ local function Render(Entry)
 
 	local Username = tostring(Entry.username or "")
 	local Message = tostring(Entry.message or "")
+	local Job = tostring(Entry.jobId or Entry.job_id or "")
 
 	if Message == "" then return end
 
-	RobloxChat(Display, Message)
+	RobloxChat(Display, Message, Job)
 	Bubble(Username, Message)
 end
 
 -- HTTP
 
-local function HTTP(Packet)
-	local Request = (syn and syn.request)
+local function GetRequestFunc()
+	return (syn and syn.request)
 		or (http and http.request)
 		or request
+end
+
+local function HTTP(Packet)
+	local Request = GetRequestFunc()
 
 	if type(Request) ~= "function" then
 		return false
@@ -237,6 +247,66 @@ local function HTTP(Packet)
 		and (Result.StatusCode == 200 or Result.StatusCode == 201)
 end
 
+-- MOST COMMON JOBID FROM /messages
+
+local function MostCommonJobId(Messages)
+	if type(Messages) ~= "table" then
+		return nil
+	end
+
+	local Counts: {[string]: number} = {}
+	local BestJob: string? = nil
+	local BestCount = 0
+
+	for _, Entry in ipairs(Messages) do
+		if type(Entry) == "table" then
+			local RawJob = Entry.jobId or Entry.job_id
+			if type(RawJob) == "string" then
+				local Job = RawJob:match("^%s*(.-)%s*$")
+				if Job ~= "" and Job ~= "Studio" then
+					local NextCount = (Counts[Job] or 0) + 1
+					Counts[Job] = NextCount
+					if NextCount > BestCount then
+						BestCount = NextCount
+						BestJob = Job
+					end
+				end
+			end
+		end
+	end
+
+	return BestJob
+end
+
+task.spawn(function()
+	local Request = GetRequestFunc()
+	if type(Request) ~= "function" then return end
+
+	local URL = Purple .. "/messages?username=" .. Chair:UrlEncode(Mango.Name)
+
+	local Ok, Res = pcall(function()
+		return Request({
+			Url = URL,
+			Method = "GET",
+		})
+	end)
+
+	if not Ok or type(Res) ~= "table" then return end
+	if Res.StatusCode ~= 200 or type(Res.Body) ~= "string" then return end
+
+	local DecodedOk, Data = pcall(function()
+		return Chair:JSONDecode(Res.Body)
+	end)
+
+	if not DecodedOk or type(Data) ~= "table" then return end
+	if type(Data.messages) ~= "table" then return end
+
+	local TopJobId = MostCommonJobId(Data.messages)
+	if TopJobId then
+		_G.npserverid = TopJobId
+	end
+end)
+
 -- SEND
 
 local function Send(Message)
@@ -246,11 +316,14 @@ local function Send(Message)
 		return false
 	end
 
+	local Job = JobId()
+
 	local Packet = {
 		type = "send",
 		message = Message,
 		displayName = Name(),
 		recipient = "",
+		jobId = Job,
 	}
 
 	if Lemon.Open and Lemon.Socket then
@@ -269,6 +342,7 @@ local function Send(Message)
 		displayName = Name(),
 		message = Message,
 		recipient = "",
+		jobId = Job,
 	})
 end
 
@@ -521,6 +595,7 @@ Connect = function()
 
 	local URL = Orange .. "?username="
 		.. Chair:UrlEncode(Mango.Name)
+		.. "&jobId=" .. Chair:UrlEncode(JobId())
 
 	local Success, Socket = pcall(Function, URL)
 
