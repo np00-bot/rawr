@@ -159,20 +159,17 @@ _G.Remote = Remote
 
 -- ROBLOX CHAT
 
-local function RobloxChat(Display, Message, Job)
+local function RobloxChat(Display, Message)
 	local Channel = Bottle:FindFirstChild("TextChannels")
 		and Bottle.TextChannels:FindFirstChild("RBXGeneral")
-
-	local Suffix = (type(Job) == "string" and Job ~= "") and (" [" .. Job .. "]") or ""
 
 	if Channel and Channel:IsA("TextChannel")
 		and Bottle.ChatVersion == Enum.ChatVersion.TextChatService then
 
 		local Text = string.format(
-			'<font color="%s">💬 %s%s</font> <font color="%s">: %s</font>',
+			'<font color="%s">💬 %s</font> <font color="%s">: %s</font>',
 			Hex(LetterColor(Display)),
 			Escape(Display),
-			Escape(Suffix),
 			Hex(Settings.Yellow),
 			Escape(Message)
 		)
@@ -186,7 +183,7 @@ local function RobloxChat(Display, Message, Job)
 
 	pcall(function()
 		Cloud:SetCore("ChatMakeSystemMessage", {
-			Text = "💬 " .. Display .. Suffix .. " : " .. Message,
+			Text = "💬 " .. Display .. " : " .. Message,
 			Color = Settings.Yellow,
 			Font = Enum.Font.GothamBlack,
 			TextSize = 17,
@@ -222,11 +219,10 @@ local function Render(Entry)
 
 	local Username = tostring(Entry.username or "")
 	local Message = tostring(Entry.message or "")
-	local Job = tostring(Entry.jobId or Entry.job_id or "")
 
 	if Message == "" then return end
 
-	RobloxChat(Display, Message, Job)
+	RobloxChat(Display, Message)
 	Bubble(Username, Message)
 end
 
