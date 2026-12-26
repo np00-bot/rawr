@@ -1,1480 +1,1079 @@
---[[
-    NOTHING PANEL - SERVER BUILDS
-
-    FEATURES:
-    - External Pastebin JSON database (supports nested {username, bio, visuals} & legacy arrays)
-    - Full-width scrollable banner tabs
-    - Avatar + DisplayName + @username + bio
-    - Dedicated scrollable tab detail frame
-    - Home banner + Discord instructions
-    - Wrong server warning overlay
-    - WebSocket visual execution
-    - External argument receiver
-    - Draggable GUI
-    - Minimize / Reopen
-    - Mobile and PC support
-    - Debug logging
-]]
-
---==================================================
--- SERVICES
---==================================================
-
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local UIS = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
+local StarterGui = game:GetService("StarterGui")
 
-local LP = Players.LocalPlayer
-if not LP then return end
+local v9qL2m = Players.LocalPlayer
+if not v9qL2m then return end
 
---==================================================
--- CONFIGURATION
---==================================================
+local x4nP8t = (getgenv and getgenv()) or _G
 
-local env = (getgenv and getgenv()) or _G
-
-local SERVER_ALLOWED =
+local z7kR3b =
     type(_G.npserverid) == "string"
     and _G.npserverid ~= ""
     and game.JobId == _G.npserverid
 
-local WS_URL = _G.s
+local m2wY6v = _G.s
 
-local PROFILE_URL = "https://pastebin.com/raw/ASQ3t7MM"
-local VISUALS_URL = "https://pastebin.com/raw/a0WLSYWZ"
-local DISCORD_URL = "https://discord.gg/XcXxvWFsCs"
+local h8jD1c = "https://pastebin.com/raw/ASQ3t7MM"
+local q5fG9n = "https://pastebin.com/raw/a0WLSYWZ"
+local t3sB7x = "https://discord.gg/XcXxvWFsCs"
 
 local ARG_EVENT = "NPVisual_SendArg"
-local TAG = "[NPVisual]"
 
---==================================================
--- DEBUG
---==================================================
-
-local function log(...)
-    print(TAG, ...)
+local function p6zM4k(a1, b2, c3)
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = a1 or "",
+            Text = b2 or "",
+            Duration = c3 or 5
+        })
+    end)
 end
 
-local function warnLog(...)
-    warn(TAG, ...)
-end
+p6zM4k("NP Server Builds", "builds loading", 8)
 
-log("Starting...")
-log("JobId:", game.JobId)
-log("Expected JobId:", _G.npserverid)
-log("Server allowed:", SERVER_ALLOWED)
+local d1vN8r = nil
 
---==================================================
--- WEBSOCKET CONNECTION
---==================================================
-
-local socket = nil
-
-if SERVER_ALLOWED then
-
-    if type(WS_URL) ~= "string" or WS_URL == "" then
-        warnLog("WebSocket URL missing")
-    else
-
-        local connect =
-            (env.WebSocket and env.WebSocket.connect)
-            or (env.websocket and env.websocket.connect)
+if z7kR3b then
+    if type(m2wY6v) == "string" and m2wY6v ~= "" then
+        local f7cJ5y =
+            (x4nP8t.WebSocket and x4nP8t.WebSocket.connect)
+            or (x4nP8t.websocket and x4nP8t.websocket.connect)
             or (syn and syn.websocket and syn.websocket.connect)
             or (WebSocket and WebSocket.connect)
 
-        if type(connect) == "function" then
-
-            local ok, result = pcall(
-                connect,
-                WS_URL .. "?username="
-                    .. HttpService:UrlEncode(LP.Name)
+        if type(f7cJ5y) == "function" then
+            local ok, res = pcall(
+                f7cJ5y,
+                m2wY6v .. "?username=" .. HttpService:UrlEncode(v9qL2m.Name)
             )
 
-            if ok and result then
-                socket = result
-                log("WebSocket connected")
-            else
-                warnLog("WebSocket connection failed:", result)
+            if ok and res then
+                d1vN8r = res
             end
-
-        else
-            warnLog("WebSocket API unavailable")
         end
     end
-
-else
-    warnLog("Wrong server. WebSocket disabled.")
 end
 
---==================================================
--- WEBSOCKET SEND
---==================================================
-
-local function send(event, args)
-
-    if not SERVER_ALLOWED then
-        warnLog("Blocked: wrong server")
+local function g3hT9w(ev, ag)
+    if not z7kR3b or not d1vN8r then
         return false
     end
 
-    if not socket then
-        warnLog("WebSocket unavailable")
+    if type(ev) ~= "string" or type(ag) ~= "table" then
         return false
     end
 
-    if type(event) ~= "string" then
-        warnLog("Invalid event")
-        return false
-    end
-
-    if type(args) ~= "table" then
-        warnLog("Invalid arguments")
-        return false
-    end
-
-    local success, payload = pcall(function()
+    local ok, payload = pcall(function()
         return HttpService:JSONEncode({
             type = "remote",
-            event = event,
-            args = args,
-            username = LP.Name,
-            displayName = LP.DisplayName
+            event = ev,
+            args = ag,
+            username = v9qL2m.Name,
+            displayName = v9qL2m.DisplayName
         })
     end)
 
-    if not success then
-        warnLog("JSON encode failed:", payload)
+    if not ok then
         return false
     end
 
-    local sent, result = pcall(function()
-        socket:Send(payload)
+    return pcall(function()
+        d1vN8r:Send(payload)
     end)
-
-    if not sent then
-        warnLog("WebSocket send failed:", result)
-        return false
-    end
-
-    log("Sent:", event)
-    return true
 end
 
---==================================================
--- EXTERNAL ARGUMENT RECEIVER
---==================================================
+local argEvent = x4nP8t[ARG_EVENT]
 
-local argEvent = env[ARG_EVENT]
-
-if typeof(argEvent) ~= "Instance"
-    or not argEvent:IsA("BindableEvent") then
-
+if typeof(argEvent) ~= "Instance" or not argEvent:IsA("BindableEvent") then
     argEvent = Instance.new("BindableEvent")
     argEvent.Name = ARG_EVENT
-    env[ARG_EVENT] = argEvent
+    x4nP8t[ARG_EVENT] = argEvent
 end
 
-local argConnection = argEvent.Event:Connect(function(event, args)
-
-    if type(event) ~= "string" then
-        warnLog("Invalid external event")
+local argConnection = argEvent.Event:Connect(function(ev, ag)
+    if type(ev) ~= "string" or type(ag) ~= "table" then
         return
     end
 
-    if type(args) ~= "table" then
-        warnLog("Invalid external arguments")
-        return
-    end
-
-    log("External event received:", event)
-    send(event, args)
-
+    g3hT9w(ev, ag)
 end)
 
---==================================================
--- PROFILE DATABASE
---==================================================
+local j4kL6p = {}
+local n9bV2s = {}
 
-local PROFILES = {}
+local u1oI7e = false
+local y8tR5q = false
 
-local profileSuccess, profileResult = pcall(function()
+task.spawn(function()
+    local ok, res = pcall(function()
+        local raw = game:HttpGet(h8jD1c)
+        if type(raw) ~= "string" or raw == "" then
+            error("empty")
+        end
+        return HttpService:JSONDecode(raw)
+    end)
 
-    local response = game:HttpGet(PROFILE_URL)
-
-    if type(response) ~= "string" or response == "" then
-        error("Empty profile database")
+    if ok and type(res) == "table" then
+        j4kL6p = res
     end
 
-    return HttpService:JSONDecode(response)
-
+    u1oI7e = true
 end)
 
-if profileSuccess and type(profileResult) == "table" then
+task.spawn(function()
+    local ok, res = pcall(function()
+        local raw = game:HttpGet(q5fG9n)
+        if type(raw) ~= "string" or raw == "" then
+            error("empty")
+        end
+        return HttpService:JSONDecode(raw)
+    end)
 
-    PROFILES = profileResult
-    log("Profile database loaded successfully")
+    if ok and type(res) == "table" then
+        for cat, val in pairs(res) do
+            if type(cat) == "string" and type(val) == "table" then
+                if type(val.visuals) == "table" then
+                    n9bV2s[cat] = val.visuals
 
-else
-
-    warnLog("Profile database failed:", profileResult)
-
-end
-
---==================================================
--- LOAD EXTERNAL VISUAL DATABASE
---==================================================
-
-local databaseSuccess, databaseResult = pcall(function()
-
-    local response = game:HttpGet(VISUALS_URL)
-
-    if type(response) ~= "string" or response == "" then
-        error("Empty database response")
-    end
-
-    return HttpService:JSONDecode(response)
-
-end)
-
-local VISUALS = {}
-
-if not databaseSuccess or type(databaseResult) ~= "table" then
-
-    warnLog("Database loading failed:", databaseResult)
-
-else
-
-    for category, value in pairs(databaseResult) do
-        if type(category) == "string" and type(value) == "table" then
-            if type(value.visuals) == "table" then
-                VISUALS[category] = value.visuals
-
-                if not PROFILES[category] and type(value.username) == "string" then
-                    PROFILES[category] = {
-                        username = value.username,
-                        bio = value.bio or ""
-                    }
+                    if not j4kL6p[cat] and type(val.username) == "string" then
+                        j4kL6p[cat] = {
+                            username = val.username,
+                            bio = val.bio or ""
+                        }
+                    end
+                else
+                    n9bV2s[cat] = val
                 end
-            else
-                VISUALS[category] = value
             end
         end
     end
 
-    log("Visual database loaded successfully")
+    y8tR5q = true
+end)
 
+while not (u1oI7e and y8tR5q) do
+    task.wait(0.1)
 end
 
---==================================================
--- ROBLOX PROFILE LOOKUP
---==================================================
-
-local function fetchRobloxProfile(username)
-
-    if type(username) ~= "string" or username == "" then
+local function e2wQ4z(uname)
+    if type(uname) ~= "string" or uname == "" then
         return nil
     end
 
-    local success, result = pcall(function()
-
-        local userId = Players:GetUserIdFromNameAsync(username)
-
-        local response = game:HttpGet(
-            "https://users.roblox.com/v1/users/" .. tostring(userId)
-        )
-
-        local data = HttpService:JSONDecode(response)
+    local ok, res = pcall(function()
+        local uid = Players:GetUserIdFromNameAsync(uname)
+        local raw = game:HttpGet("https://users.roblox.com/v1/users/" .. tostring(uid))
+        local data = HttpService:JSONDecode(raw)
 
         return {
-            UserId = userId,
-            Username = data.name or username,
-            DisplayName = data.displayName or username
+            UserId = uid,
+            Username = data.name or uname,
+            DisplayName = data.displayName or uname
         }
-
     end)
 
-    if success then
-        return result
-    end
-
-    warnLog("Roblox profile lookup failed:", username, result)
-    return nil
-
+    return ok and res or nil
 end
 
---==================================================
--- PROFILE CACHE
---==================================================
+local i5oP3a = {}
 
-local resolvedProfiles = {}
-
-local function getCreatorProfile(category)
-
-    if resolvedProfiles[category] then
-        return resolvedProfiles[category]
+local function s6dF1g(cat)
+    if i5oP3a[cat] then
+        return i5oP3a[cat]
     end
 
-    local stored = PROFILES[category]
-
+    local stored = j4kL6p[cat]
     if type(stored) ~= "table" then
         return nil
     end
 
-    local username = stored.username
-    local bio = stored.bio or ""
-
-    local roblox = fetchRobloxProfile(username)
-
-    if not roblox then
+    local rbx = e2wQ4z(stored.username)
+    if not rbx then
         return nil
     end
 
-    local profile = {
-        UserId = roblox.UserId,
-        Username = roblox.Username,
-        DisplayName = roblox.DisplayName,
-        Bio = bio
+    local prof = {
+        UserId = rbx.UserId,
+        Username = rbx.Username,
+        DisplayName = rbx.DisplayName,
+        Bio = stored.bio or ""
     }
 
-    resolvedProfiles[category] = profile
-
-    log("Profile resolved:", category, profile.Username)
-
-    return profile
-
+    i5oP3a[cat] = prof
+    return prof
 end
 
---==================================================
--- DATABASE VALIDATION
---==================================================
-
-for category, entries in pairs(VISUALS) do
-
-    if type(category) ~= "string" or type(entries) ~= "table" then
-
-        VISUALS[category] = nil
-        warnLog("Invalid category removed:", category)
-
+for cat, entries in pairs(n9bV2s) do
+    if type(cat) ~= "string" or type(entries) ~= "table" then
+        n9bV2s[cat] = nil
     else
-
-        for index = #entries, 1, -1 do
-
-            local visual = entries[index]
-
-            if type(visual) ~= "table"
-                or type(visual[1]) ~= "string"
-                or type(visual[2]) ~= "string"
-                or type(visual[3]) ~= "string" then
-
-                warnLog("Invalid visual:", category, index)
-                table.remove(entries, index)
-
+        for idx = #entries, 1, -1 do
+            local item = entries[idx]
+            if type(item) ~= "table"
+                or type(item[1]) ~= "string"
+                or type(item[2]) ~= "string"
+                or type(item[3]) ~= "string" then
+                table.remove(entries, idx)
             end
-
         end
-
     end
-
 end
 
---==================================================
--- GUI CLEANUP
---==================================================
+local w3xC8v = Random.new()
 
-local GUI_PARENT = (gethui and gethui()) or CoreGui
-
-local old = GUI_PARENT:FindFirstChild("NPVisual")
-
-if old then
-    old:Destroy()
+local function l7kJ2m(len)
+    local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    local out = table.create(len or 12)
+    for i = 1, (len or 12) do
+        local idx = w3xC8v:NextInteger(1, #chars)
+        out[i] = string.sub(chars, idx, idx)
+    end
+    return table.concat(out)
 end
 
---==================================================
--- INSTANCE CREATOR & HELPERS
---==================================================
+local o4pI9u = (gethui and gethui()) or CoreGui
+local a7sD5f = l7kJ2m(14)
 
-local function create(class, props, parent)
-
-    local obj = Instance.new(class)
-
+local function c2vB6n(cls, props, parent)
+    local obj = Instance.new(cls)
     for k, v in pairs(props) do
         obj[k] = v
     end
-
     obj.Parent = parent
-
     return obj
-
 end
 
-local rng = Random.new()
-local bannerColorCache = {}
+local k1mN8q = {}
 
-local function getBannerColor(key)
-
-    if bannerColorCache[key] then
-        return bannerColorCache[key]
+local function b9xZ3c(key)
+    if k1mN8q[key] then
+        return k1mN8q[key]
     end
 
-    local hue = rng:NextNumber(0, 1)
-    local sat = rng:NextNumber(0.25, 0.45)
-    local val = rng:NextNumber(0.88, 1)
+    local col = Color3.fromHSV(
+        w3xC8v:NextNumber(0, 1),
+        w3xC8v:NextNumber(0.25, 0.45),
+        w3xC8v:NextNumber(0.88, 1)
+    )
 
-    local col = Color3.fromHSV(hue, sat, val)
-
-    bannerColorCache[key] = col
-
+    k1mN8q[key] = col
     return col
-
 end
 
-local avatarCache = {}
+local u6yT4r = {}
 
-local function loadAvatarAsync(userId, imageLabel)
+local function h5jK1l(uid, lbl)
+    if not uid or uid <= 0 then return end
 
-    if not userId or userId <= 0 then return end
-
-    if avatarCache[userId] then
-
-        if imageLabel and imageLabel.Parent then
-            imageLabel.Image = avatarCache[userId]
+    if u6yT4r[uid] then
+        if lbl and lbl.Parent then
+            lbl.Image = u6yT4r[uid]
         end
-
         return
     end
 
     task.spawn(function()
-
-        local ok, content = pcall(function()
-
+        local ok, img = pcall(function()
             return Players:GetUserThumbnailAsync(
-                userId,
+                uid,
                 Enum.ThumbnailType.HeadShot,
                 Enum.ThumbnailSize.Size150x150
             )
-
         end)
 
-        if ok and type(content) == "string" and content ~= "" then
-
-            avatarCache[userId] = content
-
-            if imageLabel and imageLabel.Parent then
-                imageLabel.Image = content
+        if ok and type(img) == "string" and img ~= "" then
+            u6yT4r[uid] = img
+            if lbl and lbl.Parent then
+                lbl.Image = img
             end
-
         end
-
     end)
-
 end
 
---==================================================
--- THEME
---==================================================
+local q2wE7r = not UIS.TouchEnabled
+local z8xC4v = q2wE7r and 600 or 300
+local n1mB9v = z8xC4v / 300
 
-local PC = not UIS.TouchEnabled
+local d5fG2h = Color3.fromRGB(15, 15, 17)
+local j6kL3m = Color3.fromRGB(24, 24, 28)
+local p8oI4u = Color3.fromRGB(30, 215, 96)
+local t9yU5i = Color3.fromRGB(245, 245, 248)
+local r3eW6q = Color3.fromRGB(225, 228, 235)
+local a1sD7f = Color3.fromRGB(150, 152, 162)
+local g4hJ8k = Color3.fromRGB(20, 65, 40)
+local l2zX9c = Color3.fromRGB(32, 32, 38)
 
-local SIZE = PC and 600 or 300
-local S = SIZE / 300
-
-local BG = Color3.fromRGB(15, 15, 17)
-local SURFACE = Color3.fromRGB(24, 24, 28)
-
-local GREEN = Color3.fromRGB(30, 215, 96)
-local WHITE = Color3.fromRGB(245, 245, 248)
-local SUBTEXT = Color3.fromRGB(225, 228, 235)
-local MUTED = Color3.fromRGB(150, 152, 162)
-
-local ACTIVE_BG = Color3.fromRGB(20, 65, 40)
-local CARD_BG = Color3.fromRGB(32, 32, 38)
-
---==================================================
--- MAIN GUI
---==================================================
-
-local gui = create("ScreenGui", {
-    Name = "NPVisual",
+local v3bN6m = c2vB6n("ScreenGui", {
+    Name = a7sD5f,
     ResetOnSpawn = false,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-}, GUI_PARENT)
+}, o4pI9u)
 
-local main = create("Frame", {
-    Size = UDim2.fromOffset(SIZE, SIZE),
-    Position = UDim2.new(0.5, -SIZE/2, 0.5, -SIZE/2),
-    BackgroundColor3 = BG,
+local x7cV1b = c2vB6n("Frame", {
+    Name = l7kJ2m(10),
+    Size = UDim2.fromOffset(z8xC4v, z8xC4v),
+    Position = UDim2.new(0.5, -z8xC4v / 2, 0.5, -z8xC4v / 2),
+    BackgroundColor3 = d5fG2h,
     BorderSizePixel = 0,
     ClipsDescendants = true
-}, gui)
+}, v3bN6m)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 10*S)
-}, main)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 10 * n1mB9v) }, x7cV1b)
+c2vB6n("UIStroke", { Color = Color3.fromRGB(48, 48, 55) }, x7cV1b)
 
-create("UIStroke", {
-    Color = Color3.fromRGB(48, 48, 55)
-}, main)
-
---==================================================
--- HEADER
---==================================================
-
-local header = create("Frame", {
-    Size = UDim2.new(1, 0, 0, 38*S),
-    BackgroundColor3 = SURFACE,
+local m5nB2v = c2vB6n("Frame", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, 0, 0, 38 * n1mB9v),
+    BackgroundColor3 = j6kL3m,
     BorderSizePixel = 0,
     ZIndex = 2
-}, main)
+}, x7cV1b)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 10*S)
-}, header)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 10 * n1mB9v) }, m5nB2v)
 
-create("TextLabel", {
-    Size = UDim2.new(1, -100*S, 1, 0),
-    Position = UDim2.fromOffset(12*S, 0),
+c2vB6n("TextLabel", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, -100 * n1mB9v, 1, 0),
+    Position = UDim2.fromOffset(12 * n1mB9v, 0),
     BackgroundTransparency = 1,
     Text = "NP  Server Builds",
-    TextColor3 = WHITE,
+    TextColor3 = t9yU5i,
     Font = Enum.Font.GothamBold,
-    TextSize = 14*S,
+    TextSize = 14 * n1mB9v,
     TextXAlignment = Enum.TextXAlignment.Left
-}, header)
+}, m5nB2v)
 
-local minimize = create("TextButton", {
-    Size = UDim2.fromOffset(28*S, 28*S),
-    Position = UDim2.new(1, -66*S, 0, 5*S),
+local q9wE4r = c2vB6n("TextButton", {
+    Name = l7kJ2m(10),
+    Size = UDim2.fromOffset(28 * n1mB9v, 28 * n1mB9v),
+    Position = UDim2.new(1, -66 * n1mB9v, 0, 5 * n1mB9v),
     BackgroundColor3 = Color3.fromRGB(45, 45, 52),
     Text = "-",
-    TextColor3 = WHITE,
-    TextSize = 20*S,
+    TextColor3 = t9yU5i,
+    TextSize = 20 * n1mB9v,
     Font = Enum.Font.GothamBold,
     BorderSizePixel = 0
-}, header)
+}, m5nB2v)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 5*S)
-}, minimize)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 5 * n1mB9v) }, q9wE4r)
 
-local close = create("TextButton", {
-    Size = UDim2.fromOffset(28*S, 28*S),
-    Position = UDim2.new(1, -33*S, 0, 5*S),
+local e6rT1y = c2vB6n("TextButton", {
+    Name = l7kJ2m(10),
+    Size = UDim2.fromOffset(28 * n1mB9v, 28 * n1mB9v),
+    Position = UDim2.new(1, -33 * n1mB9v, 0, 5 * n1mB9v),
     BackgroundColor3 = Color3.fromRGB(130, 40, 40),
     Text = "X",
-    TextColor3 = WHITE,
-    TextSize = 13*S,
+    TextColor3 = t9yU5i,
+    TextSize = 13 * n1mB9v,
     Font = Enum.Font.GothamBold,
     BorderSizePixel = 0
-}, header)
+}, m5nB2v)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 5*S)
-}, close)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 5 * n1mB9v) }, e6rT1y)
 
---==================================================
--- REOPEN BUTTON
---==================================================
-
-local reopen = create("TextButton", {
-    Name = "NPVisualReopen",
-    Size = UDim2.fromOffset(48*S, 48*S),
-    Position = UDim2.new(0, 20*S, 0.5, -24*S),
-    BackgroundColor3 = GREEN,
-    Text = "NP",
-    TextColor3 = BG,
-    TextSize = 15*S,
+local u3iO8p = c2vB6n("TextButton", {
+    Name = l7kJ2m(12),
+    Size = UDim2.fromOffset(48 * n1mB9v, 48 * n1mB9v),
+    Position = UDim2.new(0, 20 * n1mB9v, 0.5, -24 * n1mB9v),
+    BackgroundColor3 = p8oI4u,
+    Text = "⚒️",
+    TextColor3 = d5fG2h,
+    TextSize = 20 * n1mB9v,
     Font = Enum.Font.GothamBold,
     BorderSizePixel = 0,
     Visible = false
-}, gui)
+}, v3bN6m)
 
-create("UICorner", {
-    CornerRadius = UDim.new(1, 0)
-}, reopen)
+c2vB6n("UICorner", { CornerRadius = UDim.new(1, 0) }, u3iO8p)
+c2vB6n("UIStroke", { Color = Color3.fromRGB(80, 255, 140), Thickness = 1.5 * n1mB9v }, u3iO8p)
 
-create("UIStroke", {
-    Color = Color3.fromRGB(80, 255, 140),
-    Thickness = 1.5*S
-}, reopen)
-
---==================================================
--- CONTENT
---==================================================
-
-local content = create("Frame", {
-    Size = UDim2.new(1, -16*S, 1, -48*S),
-    Position = UDim2.fromOffset(8*S, 44*S),
+local s4dF7g = c2vB6n("Frame", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, -16 * n1mB9v, 1, -48 * n1mB9v),
+    Position = UDim2.fromOffset(8 * n1mB9v, 44 * n1mB9v),
     BackgroundTransparency = 1
-}, main)
+}, x7cV1b)
 
-local tabsFrame = create("ScrollingFrame", {
-    Name = "TabsBannerList",
+local h2jK5l = c2vB6n("ScrollingFrame", {
+    Name = l7kJ2m(10),
     Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = SURFACE,
+    BackgroundColor3 = j6kL3m,
     BorderSizePixel = 0,
-    ScrollBarThickness = 4*S,
-    ScrollBarImageColor3 = GREEN,
+    ScrollBarThickness = 4 * n1mB9v,
+    ScrollBarImageColor3 = p8oI4u,
     CanvasSize = UDim2.new(),
     AutomaticCanvasSize = Enum.AutomaticSize.None,
     ScrollingDirection = Enum.ScrollingDirection.Y,
     ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
-}, content)
+}, s4dF7g)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 8*S)
-}, tabsFrame)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, h2jK5l)
+c2vB6n("UIPadding", {
+    PaddingTop = UDim.new(0, 10 * n1mB9v),
+    PaddingBottom = UDim.new(0, 14 * n1mB9v),
+    PaddingLeft = UDim.new(0, 10 * n1mB9v),
+    PaddingRight = UDim.new(0, 10 * n1mB9v)
+}, h2jK5l)
 
-create("UIPadding", {
-    PaddingTop = UDim.new(0, 10*S),
-    PaddingBottom = UDim.new(0, 14*S),
-    PaddingLeft = UDim.new(0, 10*S),
-    PaddingRight = UDim.new(0, 10*S)
-}, tabsFrame)
-
-local tabLayout = create("UIListLayout", {
-    Padding = UDim.new(0, 30*S),
+local z9xC6v = c2vB6n("UIListLayout", {
+    Padding = UDim.new(0, 30 * n1mB9v),
     SortOrder = Enum.SortOrder.LayoutOrder
-}, tabsFrame)
+}, h2jK5l)
 
-local detailFrame = create("Frame", {
-    Name = "TabDetailFrame",
+local b3nM8k = c2vB6n("Frame", {
+    Name = l7kJ2m(10),
     Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = SURFACE,
+    BackgroundColor3 = j6kL3m,
     BorderSizePixel = 0,
     Visible = false
-}, content)
+}, s4dF7g)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 8*S)
-}, detailFrame)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, b3nM8k)
 
-local detailTopBar = create("Frame", {
-    Size = UDim2.new(1, 0, 0, 42*S),
+local f1gH4j = c2vB6n("Frame", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, 0, 0, 42 * n1mB9v),
     BackgroundColor3 = Color3.fromRGB(32, 32, 38),
     BorderSizePixel = 0
-}, detailFrame)
+}, b3nM8k)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 8*S)
-}, detailTopBar)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, f1gH4j)
 
-local backButton = create("TextButton", {
-    Name = "BackButton",
-    Size = UDim2.fromOffset(66*S, 28*S),
-    Position = UDim2.fromOffset(8*S, 7*S),
-    BackgroundColor3 = GREEN,
+local k7lP2o = c2vB6n("TextButton", {
+    Name = l7kJ2m(10),
+    Size = UDim2.fromOffset(66 * n1mB9v, 28 * n1mB9v),
+    Position = UDim2.fromOffset(8 * n1mB9v, 7 * n1mB9v),
+    BackgroundColor3 = p8oI4u,
     BorderSizePixel = 0,
     Text = "← Tabs",
-    TextColor3 = BG,
+    TextColor3 = d5fG2h,
     Font = Enum.Font.GothamBold,
-    TextSize = 11*S
-}, detailTopBar)
+    TextSize = 11 * n1mB9v
+}, f1gH4j)
 
-create("UICorner", {
-    CornerRadius = UDim.new(0, 6*S)
-}, backButton)
+c2vB6n("UICorner", { CornerRadius = UDim.new(0, 6 * n1mB9v) }, k7lP2o)
 
-local detailTitle = create("TextLabel", {
-    Name = "DetailTitle",
-    Size = UDim2.new(1, -86*S, 1, 0),
-    Position = UDim2.fromOffset(80*S, 0),
+local i8uY3t = c2vB6n("TextLabel", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, -86 * n1mB9v, 1, 0),
+    Position = UDim2.fromOffset(80 * n1mB9v, 0),
     BackgroundTransparency = 1,
     Text = "",
-    TextColor3 = WHITE,
+    TextColor3 = t9yU5i,
     Font = Enum.Font.GothamBold,
-    TextSize = 13*S,
+    TextSize = 13 * n1mB9v,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd
-}, detailTopBar)
+}, f1gH4j)
 
-local list = create("ScrollingFrame", {
-    Name = "TabButtonsList",
-    Size = UDim2.new(1, 0, 1, -46*S),
-    Position = UDim2.fromOffset(0, 46*S),
+local r6eW1q = c2vB6n("ScrollingFrame", {
+    Name = l7kJ2m(10),
+    Size = UDim2.new(1, 0, 1, -46 * n1mB9v),
+    Position = UDim2.fromOffset(0, 46 * n1mB9v),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
-    ScrollBarThickness = 4*S,
-    ScrollBarImageColor3 = GREEN,
+    ScrollBarThickness = 4 * n1mB9v,
+    ScrollBarImageColor3 = p8oI4u,
     CanvasSize = UDim2.new(),
     AutomaticCanvasSize = Enum.AutomaticSize.None,
     ScrollingDirection = Enum.ScrollingDirection.Y,
     ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
-}, detailFrame)
+}, b3nM8k)
 
-create("UIPadding", {
-    PaddingTop = UDim.new(0, 6*S),
-    PaddingBottom = UDim.new(0, 12*S),
-    PaddingLeft = UDim.new(0, 10*S),
-    PaddingRight = UDim.new(0, 10*S)
-}, list)
+c2vB6n("UIPadding", {
+    PaddingTop = UDim.new(0, 6 * n1mB9v),
+    PaddingBottom = UDim.new(0, 12 * n1mB9v),
+    PaddingLeft = UDim.new(0, 10 * n1mB9v),
+    PaddingRight = UDim.new(0, 10 * n1mB9v)
+}, r6eW1q)
 
-local listLayout = create("UIListLayout", {
-    Padding = UDim.new(0, 5*S),
+local t5yU9i = c2vB6n("UIListLayout", {
+    Padding = UDim.new(0, 5 * n1mB9v),
     SortOrder = Enum.SortOrder.LayoutOrder
-}, list)
+}, r6eW1q)
 
---==================================================
--- CANVAS SIZE
---==================================================
-
-local function updateCanvas(frame, layout, extraPad)
-
-    frame.CanvasSize = UDim2.fromOffset(
-        0,
-        layout.AbsoluteContentSize.Y + (extraPad or 20*S)
-    )
-
+local function o2pL7k(fr, ly, pad)
+    fr.CanvasSize = UDim2.fromOffset(0, ly.AbsoluteContentSize.Y + (pad or 20 * n1mB9v))
 end
 
-tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    updateCanvas(tabsFrame, tabLayout, 28*S)
+z9xC6v:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    o2pL7k(h2jK5l, z9xC6v, 28 * n1mB9v)
 end)
 
-listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    updateCanvas(list, listLayout, 22*S)
+t5yU9i:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    o2pL7k(r6eW1q, t5yU9i, 22 * n1mB9v)
 end)
 
---==================================================
--- VISUAL EXECUTION
---==================================================
+local a4sD8f = {}
+local g7hJ1k = {}
+local l9zX2c = false
+local v5bN3m = nil
+local y6tR4e
 
-local activeVisuals = {}
-local visualButtons = {}
-
-local globalBusy = false
-local selected = nil
-
-local openTabFrame
-
-local function refreshButtons()
-
-    for _, button in ipairs(visualButtons) do
-
-        if button and button.Parent then
-            button.Active = not globalBusy
-            button.AutoButtonColor = not globalBusy
+local function w8qE5r()
+    for _, btn in ipairs(g7hJ1k) do
+        if btn and btn.Parent then
+            btn.Active = not l9zX2c
+            btn.AutoButtonColor = not l9zX2c
         end
-
     end
-
 end
 
---==================================================
--- EXECUTE VISUAL
---==================================================
-
-local function executeVisual(visual, button)
-
-    if not SERVER_ALLOWED then
-        warnLog("Wrong server")
+local function d3fG6h(vis, btn)
+    if not z7kR3b or not d1vN8r or l9zX2c then
         return
     end
 
-    if not socket then
-        warnLog("No WebSocket connection")
-        return
-    end
+    l9zX2c = true
+    w8qE5r()
 
-    if globalBusy then return end
+    local nm = vis[2]
+    local isWalk = v5bN3m == "Walk"
+    local isOn = a4sD8f[nm] == true
 
-    globalBusy = true
-    refreshButtons()
-
-    local name = visual[2]
-    local isWalk = selected == "Walk"
-    local isActive = activeVisuals[name] == true
-
-    button:SetAttribute("Busy", true)
+    btn:SetAttribute("Busy", true)
 
     task.spawn(function()
+        local okSend = false
 
-        local sendOk = false
-
-        local success, err = pcall(function()
-
-            if isActive then
-
-                local destroyArg = isWalk
-                    and visual[3]
-                    or name .. "destroy"
-
-                if not send("visual", {destroyArg}) then
-                    error("Destroy send failed")
+        local ok = pcall(function()
+            if isOn then
+                local arg = isWalk and vis[3] or (nm .. "destroy")
+                if not g3hT9w("visual", { arg }) then
+                    error("fail")
                 end
-
-                activeVisuals[name] = nil
-                sendOk = true
-
+                a4sD8f[nm] = nil
+                okSend = true
             else
-
                 if not isWalk then
-
-                    if not send("load", {visual[3]}) then
-                        error("Load send failed")
+                    if not g3hT9w("load", { vis[3] }) then
+                        error("fail")
                     end
-
                     task.wait(2)
-
                 end
-
-                if not send("visual", {name}) then
-                    error("Visual send failed")
+                if not g3hT9w("visual", { nm }) then
+                    error("fail")
                 end
-
-                activeVisuals[name] = true
-                sendOk = true
-
+                a4sD8f[nm] = true
+                okSend = true
             end
-
         end)
 
-        if not success then
-            warnLog("Execution error:", err)
-        end
-
-        if sendOk and button and button.Parent then
-
-            local timer = create("TextLabel", {
-                Name = "Cooldown",
-                Size = UDim2.fromOffset(40*S, 22*S),
-                Position = UDim2.new(1, -50*S, 0.5, -11*S),
-                BackgroundColor3 = GREEN,
+        if ok and okSend and btn and btn.Parent then
+            local timer = c2vB6n("TextLabel", {
+                Name = l7kJ2m(8),
+                Size = UDim2.fromOffset(40 * n1mB9v, 22 * n1mB9v),
+                Position = UDim2.new(1, -50 * n1mB9v, 0.5, -11 * n1mB9v),
+                BackgroundColor3 = p8oI4u,
                 Text = "10s",
-                TextColor3 = BG,
-                TextSize = 10*S,
+                TextColor3 = d5fG2h,
+                TextSize = 10 * n1mB9v,
                 Font = Enum.Font.GothamBold,
                 BorderSizePixel = 0,
                 ZIndex = 3
-            }, button)
+            }, btn)
 
-            create("UICorner", {
-                CornerRadius = UDim.new(0, 5*S)
-            }, timer)
+            c2vB6n("UICorner", { CornerRadius = UDim.new(0, 5 * n1mB9v) }, timer)
 
             for i = 10, 1, -1 do
-
                 if timer.Parent then
                     timer.Text = i .. "s"
                 end
-
                 task.wait(1)
-
             end
 
             if timer and timer.Parent then
                 timer:Destroy()
             end
-
         end
 
-        if button and button.Parent then
-            button:SetAttribute("Busy", false)
+        if btn and btn.Parent then
+            btn:SetAttribute("Busy", false)
         end
 
-        globalBusy = false
-        refreshButtons()
+        l9zX2c = false
+        w8qE5r()
 
-        if sendOk and selected and openTabFrame and detailFrame.Visible then
-            openTabFrame(selected)
+        if okSend and v5bN3m and y6tR4e and b3nM8k.Visible then
+            y6tR4e(v5bN3m)
         end
-
     end)
-
 end
 
---==================================================
--- HOME PAGE
---==================================================
+local function j2kL5m()
+    r6eW1q.ScrollingEnabled = true
+    r6eW1q.CanvasPosition = Vector2.zero
 
-local function createHomePage()
-
-    list.ScrollingEnabled = true
-    list.CanvasPosition = Vector2.zero
-
-    local home = create("Frame", {
-        Name = "HomePage",
-        Size = UDim2.new(1, 0, 0, 315*S),
-        BackgroundColor3 = CARD_BG,
+    local home = c2vB6n("Frame", {
+        Name = l7kJ2m(10),
+        Size = UDim2.new(1, 0, 0, 315 * n1mB9v),
+        BackgroundColor3 = l2zX9c,
         BorderSizePixel = 0,
         LayoutOrder = 1
-    }, list)
+    }, r6eW1q)
 
-    create("UICorner", {
-        CornerRadius = UDim.new(0, 8*S)
-    }, home)
+    c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, home)
 
-    create("TextLabel", {
-        Size = UDim2.new(1, -20*S, 0, 36*S),
-        Position = UDim2.fromOffset(10*S, 10*S),
+    c2vB6n("TextLabel", {
+        Size = UDim2.new(1, -20 * n1mB9v, 0, 36 * n1mB9v),
+        Position = UDim2.fromOffset(10 * n1mB9v, 10 * n1mB9v),
         BackgroundTransparency = 1,
         Text = "UPLOAD YOUR BUILD",
-        TextColor3 = WHITE,
+        TextColor3 = t9yU5i,
         Font = Enum.Font.GothamBlack,
-        TextSize = 18*S,
+        TextSize = 18 * n1mB9v,
         TextXAlignment = Enum.TextXAlignment.Center
     }, home)
 
-    create("TextLabel", {
-        Size = UDim2.new(1, -24*S, 0, 22*S),
-        Position = UDim2.fromOffset(12*S, 48*S),
+    c2vB6n("TextLabel", {
+        Size = UDim2.new(1, -24 * n1mB9v, 0, 22 * n1mB9v),
+        Position = UDim2.fromOffset(12 * n1mB9v, 48 * n1mB9v),
         BackgroundTransparency = 1,
         Text = "How to make and upload",
-        TextColor3 = GREEN,
+        TextColor3 = p8oI4u,
         Font = Enum.Font.GothamBold,
-        TextSize = 12*S,
+        TextSize = 12 * n1mB9v,
         TextXAlignment = Enum.TextXAlignment.Left
     }, home)
 
-    local instructions = {
+    local steps = {
         "1. Join Discord",
         "2. Create Ticket 🎫  NP Server Builds",
         "3. Type your Idea. (Anything)",
         "4. Done ✅"
     }
 
-    for i, instruction in ipairs(instructions) do
-
-        local item = create("Frame", {
-            Size = UDim2.new(1, -24*S, 0, 34*S),
-            Position = UDim2.fromOffset(12*S, (74 + (i - 1)*40)*S),
-            BackgroundColor3 = SURFACE,
+    for i, txt in ipairs(steps) do
+        local row = c2vB6n("Frame", {
+            Size = UDim2.new(1, -24 * n1mB9v, 0, 34 * n1mB9v),
+            Position = UDim2.fromOffset(12 * n1mB9v, (74 + (i - 1) * 40) * n1mB9v),
+            BackgroundColor3 = j6kL3m,
             BorderSizePixel = 0
         }, home)
 
-        create("UICorner", {
-            CornerRadius = UDim.new(0, 6*S)
-        }, item)
+        c2vB6n("UICorner", { CornerRadius = UDim.new(0, 6 * n1mB9v) }, row)
 
-        create("TextLabel", {
-            Size = UDim2.new(1, -16*S, 1, 0),
-            Position = UDim2.fromOffset(10*S, 0),
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, -16 * n1mB9v, 1, 0),
+            Position = UDim2.fromOffset(10 * n1mB9v, 0),
             BackgroundTransparency = 1,
-            Text = instruction,
-            TextColor3 = WHITE,
+            Text = txt,
+            TextColor3 = t9yU5i,
             Font = Enum.Font.GothamMedium,
-            TextSize = 11*S,
+            TextSize = 11 * n1mB9v,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true
-        }, item)
-
+        }, row)
     end
 
-    local discord = create("TextButton", {
-        Name = "DiscordButton",
-        Size = UDim2.new(1, -24*S, 0, 40*S),
-        Position = UDim2.fromOffset(12*S, 256*S),
+    local disc = c2vB6n("TextButton", {
+        Name = l7kJ2m(10),
+        Size = UDim2.new(1, -24 * n1mB9v, 0, 40 * n1mB9v),
+        Position = UDim2.fromOffset(12 * n1mB9v, 256 * n1mB9v),
         BackgroundColor3 = Color3.fromRGB(45, 100, 220),
         BorderSizePixel = 0,
         Text = "DISCORD",
-        TextColor3 = WHITE,
+        TextColor3 = t9yU5i,
         Font = Enum.Font.GothamBold,
-        TextSize = 14*S
+        TextSize = 14 * n1mB9v
     }, home)
 
-    create("UICorner", {
-        CornerRadius = UDim.new(0, 8*S)
-    }, discord)
+    c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, disc)
 
-    discord.MouseButton1Click:Connect(function()
-
+    disc.MouseButton1Click:Connect(function()
         local opened = pcall(function()
-            GuiService:OpenBrowserWindow(DISCORD_URL)
+            GuiService:OpenBrowserWindow(t3sB7x)
         end)
 
-        if not opened then
-
-            if type(setclipboard) == "function" then
-
-                pcall(function()
-                    setclipboard(DISCORD_URL)
-                end)
-
-                log("Discord invite copied")
-
-            else
-                warnLog("Could not open Discord link")
-            end
-
+        if not opened and type(setclipboard) == "function" then
+            pcall(function()
+                setclipboard(t3sB7x)
+            end)
         end
-
     end)
-
 end
 
---==================================================
--- OPEN TAB DETAIL FRAME
---==================================================
+y6tR4e = function(tabName)
+    v5bN3m = tabName
+    i8uY3t.Text = tabName
 
-openTabFrame = function(tabName)
+    table.clear(g7hJ1k)
 
-    selected = tabName
-    detailTitle.Text = tabName
-
-    table.clear(visualButtons)
-
-    for _, v in ipairs(list:GetChildren()) do
-
-        if v:IsA("GuiObject") and v ~= listLayout then
-            v:Destroy()
+    for _, child in ipairs(r6eW1q:GetChildren()) do
+        if child:IsA("GuiObject") and child ~= t5yU9i then
+            child:Destroy()
         end
-
     end
 
-    list.CanvasPosition = Vector2.zero
+    r6eW1q.CanvasPosition = Vector2.zero
 
-    tabsFrame.Visible = false
-    detailFrame.Visible = true
+    h2jK5l.Visible = false
+    b3nM8k.Visible = true
 
     if tabName == "Home" then
-        createHomePage()
+        j2kL5m()
         return
     end
 
-    local data = VISUALS[tabName]
-
+    local data = n9bV2s[tabName]
     if not data or #data == 0 then
-
-        create("TextLabel", {
-            Size = UDim2.new(1, 0, 0, 44*S),
-            BackgroundColor3 = CARD_BG,
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, 0, 0, 44 * n1mB9v),
+            BackgroundColor3 = l2zX9c,
             BorderSizePixel = 0,
             Text = "No visuals available",
-            TextColor3 = MUTED,
+            TextColor3 = a1sD7f,
             Font = Enum.Font.GothamMedium,
-            TextSize = 12*S
-        }, list)
-
+            TextSize = 12 * n1mB9v
+        }, r6eW1q)
         return
     end
 
-    for i, visual in ipairs(data) do
+    for i, vis in ipairs(data) do
+        local title = vis[1]
+        local remote = vis[2]
+        local bio = vis[4] or ("Toggle " .. title .. " (" .. remote .. ")")
+        local isOn = a4sD8f[remote] == true
 
-        local title = visual[1]
-        local remoteName = visual[2]
-        local bioText = visual[4] or ("Toggle " .. title .. " (" .. remoteName .. ")")
-        local isActive = activeVisuals[remoteName] == true
-
-        local button = create("TextButton", {
-            Name = "Visual_" .. i,
-            Size = UDim2.new(1, 0, 0, 56*S),
-            BackgroundColor3 = isActive and ACTIVE_BG or CARD_BG,
+        local btn = c2vB6n("TextButton", {
+            Name = l7kJ2m(10),
+            Size = UDim2.new(1, 0, 0, 56 * n1mB9v),
+            BackgroundColor3 = isOn and g4hJ8k or l2zX9c,
             BorderSizePixel = 0,
             Text = "",
             LayoutOrder = i,
-            Active = not globalBusy,
-            AutoButtonColor = not globalBusy
-        }, list)
+            Active = not l9zX2c,
+            AutoButtonColor = not l9zX2c
+        }, r6eW1q)
 
-        table.insert(visualButtons, button)
+        table.insert(g7hJ1k, btn)
 
-        create("UICorner", {
-            CornerRadius = UDim.new(0, 7*S)
-        }, button)
-
-        create("UIStroke", {
-            Color = isActive and GREEN or Color3.fromRGB(58, 58, 68),
+        c2vB6n("UICorner", { CornerRadius = UDim.new(0, 7 * n1mB9v) }, btn)
+        c2vB6n("UIStroke", {
+            Color = isOn and p8oI4u or Color3.fromRGB(58, 58, 68),
             Thickness = 1
-        }, button)
+        }, btn)
 
-        create("TextLabel", {
-            Size = UDim2.new(1, -110*S, 0, 22*S),
-            Position = UDim2.fromOffset(12*S, 7*S),
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, -110 * n1mB9v, 0, 22 * n1mB9v),
+            Position = UDim2.fromOffset(12 * n1mB9v, 7 * n1mB9v),
             BackgroundTransparency = 1,
             Text = title,
-            TextColor3 = WHITE,
+            TextColor3 = t9yU5i,
             Font = Enum.Font.GothamBold,
-            TextSize = 13*S,
+            TextSize = 13 * n1mB9v,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd
-        }, button)
+        }, btn)
 
-        create("TextLabel", {
-            Size = UDim2.new(1, -24*S, 0, 20*S),
-            Position = UDim2.fromOffset(12*S, 30*S),
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, -24 * n1mB9v, 0, 20 * n1mB9v),
+            Position = UDim2.fromOffset(12 * n1mB9v, 30 * n1mB9v),
             BackgroundTransparency = 1,
-            Text = tostring(bioText),
-            TextColor3 = SUBTEXT,
+            Text = tostring(bio),
+            TextColor3 = r3eW6q,
             Font = Enum.Font.Gotham,
-            TextSize = 10*S,
+            TextSize = 10 * n1mB9v,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd
-        }, button)
+        }, btn)
 
-        create("TextLabel", {
-            Size = UDim2.fromOffset(44*S, 20*S),
-            Position = UDim2.new(1, -54*S, 0, 8*S),
-            BackgroundColor3 = isActive and GREEN or Color3.fromRGB(50, 50, 58),
+        c2vB6n("TextLabel", {
+            Size = UDim2.fromOffset(44 * n1mB9v, 20 * n1mB9v),
+            Position = UDim2.new(1, -54 * n1mB9v, 0, 8 * n1mB9v),
+            BackgroundColor3 = isOn and p8oI4u or Color3.fromRGB(50, 50, 58),
             BorderSizePixel = 0,
-            Text = isActive and "ON" or "OFF",
-            TextColor3 = isActive and BG or WHITE,
+            Text = isOn and "ON" or "OFF",
+            TextColor3 = isOn and d5fG2h or t9yU5i,
             Font = Enum.Font.GothamBold,
-            TextSize = 10*S
-        }, button)
+            TextSize = 10 * n1mB9v
+        }, btn)
 
-        button.MouseButton1Click:Connect(function()
-            executeVisual(visual, button)
+        btn.MouseButton1Click:Connect(function()
+            d3fG6h(vis, btn)
         end)
-
     end
-
 end
 
-backButton.MouseButton1Click:Connect(function()
-
-    detailFrame.Visible = false
-    tabsFrame.Visible = true
-
+k7lP2o.MouseButton1Click:Connect(function()
+    b3nM8k.Visible = false
+    h2jK5l.Visible = true
 end)
 
---==================================================
--- CATEGORY LIST
---==================================================
+local p4oI7u = { "Home" }
 
-local CATEGORIES = {"Home"}
-
-for category, data in pairs(VISUALS) do
-
-    if type(category) == "string" and type(data) == "table" and category ~= "Home" then
-        table.insert(CATEGORIES, category)
+for cat, data in pairs(n9bV2s) do
+    if type(cat) == "string" and type(data) == "table" and cat ~= "Home" then
+        table.insert(p4oI7u, cat)
     end
-
 end
 
-table.sort(CATEGORIES, function(a, b)
+table.sort(p4oI7u, function(a, b)
     if a == "Home" then return true end
     if b == "Home" then return false end
     return a < b
 end)
 
---==================================================
--- FULL-WIDTH BANNER TABS
---==================================================
+for i, name in ipairs(p4oI7u) do
+    if name == "Home" then
+        local homeBanner = c2vB6n("TextButton", {
+            Name = l7kJ2m(10),
+            Size = UDim2.new(1, 0, 0, 92 * n1mB9v),
+            BackgroundColor3 = d5fG2h,
+            BorderSizePixel = 0,
+            Text = "",
+            LayoutOrder = i,
+            AutoButtonColor = true
+        }, h2jK5l)
 
-for i, name in ipairs(CATEGORIES) do
+        c2vB6n("UICorner", { CornerRadius = UDim.new(0, 10 * n1mB9v) }, homeBanner)
+        c2vB6n("UIStroke", { Color = Color3.fromRGB(48, 48, 55), Thickness = 1 * n1mB9v }, homeBanner)
 
-    local profile = getCreatorProfile(name)
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, -24 * n1mB9v, 1, 0),
+            Position = UDim2.fromOffset(12 * n1mB9v, 0),
+            BackgroundTransparency = 1,
+            Text = "Upload+",
+            TextColor3 = t9yU5i,
+            Font = Enum.Font.GothamBlack,
+            TextSize = 28 * n1mB9v,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            TextYAlignment = Enum.TextYAlignment.Center
+        }, homeBanner)
 
-    local displayName = profile and profile.DisplayName or name
-    local username = profile and profile.Username or "Unknown"
-    local bio = profile and profile.Bio or ("Explore " .. name .. " builds.")
-    local userId = profile and profile.UserId or 0
+        homeBanner.MouseButton1Click:Connect(function()
+            y6tR4e(name)
+        end)
+    else
+        local prof = s6dF1g(name)
 
-    local bannerColor = getBannerColor(name)
+        local disp = prof and prof.DisplayName or name
+        local user = prof and prof.Username or "Unknown"
+        local bio = prof and prof.Bio or ("Explore " .. name .. " builds.")
+        local uid = prof and prof.UserId or 0
 
-    local banner = create("TextButton", {
-        Name = "CategoryBanner_" .. i,
-        Size = UDim2.new(1, 0, 0, 92*S),
-        BackgroundColor3 = bannerColor,
-        BorderSizePixel = 0,
-        Text = "",
-        LayoutOrder = i,
-        AutoButtonColor = true
-    }, tabsFrame)
+        local banner = c2vB6n("TextButton", {
+            Name = l7kJ2m(10),
+            Size = UDim2.new(1, 0, 0, 92 * n1mB9v),
+            BackgroundColor3 = b9xZ3c(name),
+            BorderSizePixel = 0,
+            Text = "",
+            LayoutOrder = i,
+            AutoButtonColor = true
+        }, h2jK5l)
 
-    create("UICorner", {
-        CornerRadius = UDim.new(0, 10*S)
-    }, banner)
+        c2vB6n("UICorner", { CornerRadius = UDim.new(0, 10 * n1mB9v) }, banner)
 
-    local grad = create("UIGradient", {
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 175))
-        }),
-        Rotation = 15
-    }, banner)
+        local grad = c2vB6n("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 175))
+            }),
+            Rotation = 15
+        }, banner)
+        grad.Enabled = true
 
-    grad.Enabled = true
+        local avSize = 64 * n1mB9v
+        local av = c2vB6n("ImageLabel", {
+            Name = l7kJ2m(10),
+            Size = UDim2.fromOffset(avSize, avSize),
+            Position = UDim2.fromOffset(14 * n1mB9v, (92 * n1mB9v - avSize) / 2),
+            BackgroundColor3 = Color3.fromRGB(20, 20, 24),
+            BorderSizePixel = 0,
+            Image = ""
+        }, banner)
 
-    local avatarSize = 64*S
+        c2vB6n("UICorner", { CornerRadius = UDim.new(1, 0) }, av)
+        c2vB6n("UIStroke", { Color = t9yU5i, Thickness = 1.5 * n1mB9v, Transparency = 0.25 }, av)
 
-    local avatar = create("ImageLabel", {
-        Name = "Avatar",
-        Size = UDim2.fromOffset(avatarSize, avatarSize),
-        Position = UDim2.fromOffset(14*S, (92*S - avatarSize)/2),
-        BackgroundColor3 = Color3.fromRGB(20, 20, 24),
-        BorderSizePixel = 0,
-        Image = ""
-    }, banner)
+        h5jK1l(uid, av)
 
-    create("UICorner", {
-        CornerRadius = UDim.new(1, 0)
-    }, avatar)
+        local tx = 90 * n1mB9v
+        local tw = -104 * n1mB9v
 
-    create("UIStroke", {
-        Color = WHITE,
-        Thickness = 1.5*S,
-        Transparency = 0.25
-    }, avatar)
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, tw, 0, 24 * n1mB9v),
+            Position = UDim2.fromOffset(tx, 10 * n1mB9v),
+            BackgroundTransparency = 1,
+            Text = disp,
+            TextColor3 = t9yU5i,
+            Font = Enum.Font.GothamBold,
+            TextSize = 15 * n1mB9v,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd
+        }, banner)
 
-    loadAvatarAsync(userId, avatar)
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, tw, 0, 17 * n1mB9v),
+            Position = UDim2.fromOffset(tx, 33 * n1mB9v),
+            BackgroundTransparency = 1,
+            Text = "@" .. user,
+            TextColor3 = r3eW6q,
+            Font = Enum.Font.GothamMedium,
+            TextSize = 11 * n1mB9v,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd
+        }, banner)
 
-    local textX = 90*S
-    local textW = -104*S
+        c2vB6n("TextLabel", {
+            Size = UDim2.new(1, tw, 0, 30 * n1mB9v),
+            Position = UDim2.fromOffset(tx, 52 * n1mB9v),
+            BackgroundTransparency = 1,
+            Text = bio,
+            TextColor3 = t9yU5i,
+            TextTransparency = 0.12,
+            Font = Enum.Font.Gotham,
+            TextSize = 10.5 * n1mB9v,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            TextWrapped = true
+        }, banner)
 
-    create("TextLabel", {
-        Size = UDim2.new(1, textW, 0, 24*S),
-        Position = UDim2.fromOffset(textX, 10*S),
-        BackgroundTransparency = 1,
-        Text = displayName,
-        TextColor3 = WHITE,
-        Font = Enum.Font.GothamBold,
-        TextSize = 15*S,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, banner)
-
-    create("TextLabel", {
-        Size = UDim2.new(1, textW, 0, 17*S),
-        Position = UDim2.fromOffset(textX, 33*S),
-        BackgroundTransparency = 1,
-        Text = "@" .. username,
-        TextColor3 = SUBTEXT,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 11*S,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, banner)
-
-    create("TextLabel", {
-        Size = UDim2.new(1, textW, 0, 30*S),
-        Position = UDim2.fromOffset(textX, 52*S),
-        BackgroundTransparency = 1,
-        Text = bio,
-        TextColor3 = WHITE,
-        TextTransparency = 0.12,
-        Font = Enum.Font.Gotham,
-        TextSize = 10.5*S,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        TextWrapped = true
-    }, banner)
-
-    banner.MouseButton1Click:Connect(function()
-        openTabFrame(name)
-    end)
-
+        banner.MouseButton1Click:Connect(function()
+            y6tR4e(name)
+        end)
+    end
 end
 
---==================================================
--- WRONG SERVER WARNING OVERLAY
---==================================================
-
-if not SERVER_ALLOWED then
-
-    local warningOverlay = create("Frame", {
-        Name = "WrongServerOverlay",
-        Size = UDim2.new(1, -16*S, 1, -48*S),
-        Position = UDim2.fromOffset(8*S, 44*S),
+if not z7kR3b then
+    local warnOverlay = c2vB6n("Frame", {
+        Name = l7kJ2m(12),
+        Size = UDim2.new(1, -16 * n1mB9v, 1, -48 * n1mB9v),
+        Position = UDim2.fromOffset(8 * n1mB9v, 44 * n1mB9v),
         BackgroundColor3 = Color3.fromRGB(180, 15, 15),
         BackgroundTransparency = 0.28,
         BorderSizePixel = 0,
         ZIndex = 50,
         Active = true
-    }, main)
+    }, x7cV1b)
 
-    create("UICorner", {
-        CornerRadius = UDim.new(0, 8*S)
-    }, warningOverlay)
+    c2vB6n("UICorner", { CornerRadius = UDim.new(0, 8 * n1mB9v) }, warnOverlay)
 
-    create("TextLabel", {
-        Size = UDim2.new(1, -24*S, 0, 80*S),
-        Position = UDim2.new(0, 12*S, 0.5, -40*S),
+    c2vB6n("TextLabel", {
+        Size = UDim2.new(1, -24 * n1mB9v, 0, 80 * n1mB9v),
+        Position = UDim2.new(0, 12 * n1mB9v, 0.5, -40 * n1mB9v),
         BackgroundTransparency = 1,
         Text = "⚠\nJoin Nothing Panel servers to use",
-        TextColor3 = WHITE,
+        TextColor3 = t9yU5i,
         Font = Enum.Font.GothamBold,
-        TextSize = 17*S,
+        TextSize = 17 * n1mB9v,
         TextWrapped = true,
         TextXAlignment = Enum.TextXAlignment.Center,
         TextYAlignment = Enum.TextYAlignment.Center,
         ZIndex = 51
-    }, warningOverlay)
-
-    log("Wrong server warning displayed")
-
+    }, warnOverlay)
 end
 
---==================================================
--- MAIN WINDOW DRAGGING
---==================================================
+local k3jH8g = false
+local f4dS1a
+local p9oI6u
 
-local dragging = false
-local dragStart
-local startPos
-
-header.InputBegan:Connect(function(input)
-
+m5nB2v.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
-
-        dragging = true
-
-        dragStart = input.Position
-        startPos = main.Position
+        k3jH8g = true
+        f4dS1a = input.Position
+        p9oI6u = x7cV1b.Position
 
         input.Changed:Connect(function()
-
             if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
+                k3jH8g = false
             end
-
         end)
-
     end
-
 end)
 
-local dragConn = UIS.InputChanged:Connect(function(input)
-
-    if dragging and dragStart and startPos then
-
+local z2xC5v = UIS.InputChanged:Connect(function(input)
+    if k3jH8g and f4dS1a and p9oI6u then
         if input.UserInputType == Enum.UserInputType.MouseMovement
             or input.UserInputType == Enum.UserInputType.Touch then
-
-            local delta = input.Position - dragStart
-
-            main.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
+            local delta = input.Position - f4dS1a
+            x7cV1b.Position = UDim2.new(
+                p9oI6u.X.Scale,
+                p9oI6u.X.Offset + delta.X,
+                p9oI6u.Y.Scale,
+                p9oI6u.Y.Offset + delta.Y
             )
-
         end
-
     end
-
 end)
 
---==================================================
--- MINIMIZE
---==================================================
-
-minimize.MouseButton1Click:Connect(function()
-
-    main.Visible = false
-    reopen.Visible = true
-
+q9wE4r.MouseButton1Click:Connect(function()
+    x7cV1b.Visible = false
+    u3iO8p.Visible = true
 end)
 
---==================================================
--- REOPEN BUTTON DRAGGING
---==================================================
+local m7nB4v = false
+local c8xZ2l
+local q1wE9r
+local t6yU3i = false
 
-local reopenDragging = false
-local reopenStart
-local reopenPosition
-local reopenMoved = false
-
-reopen.InputBegan:Connect(function(input)
-
+u3iO8p.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
-
-        reopenDragging = true
-        reopenMoved = false
-
-        reopenStart = input.Position
-        reopenPosition = reopen.Position
+        m7nB4v = true
+        t6yU3i = false
+        c8xZ2l = input.Position
+        q1wE9r = u3iO8p.Position
 
         input.Changed:Connect(function()
-
             if input.UserInputState == Enum.UserInputState.End then
-                reopenDragging = false
+                m7nB4v = false
             end
-
         end)
-
     end
-
 end)
 
-local reopenDragConn = UIS.InputChanged:Connect(function(input)
-
-    if reopenDragging and reopenStart and reopenPosition then
-
+local r5tY8u = UIS.InputChanged:Connect(function(input)
+    if m7nB4v and c8xZ2l and q1wE9r then
         if input.UserInputType == Enum.UserInputType.MouseMovement
             or input.UserInputType == Enum.UserInputType.Touch then
-
-            local delta = input.Position - reopenStart
-
+            local delta = input.Position - c8xZ2l
             if delta.Magnitude > 5 then
-                reopenMoved = true
+                t6yU3i = true
             end
-
-            reopen.Position = UDim2.new(
-                reopenPosition.X.Scale,
-                reopenPosition.X.Offset + delta.X,
-                reopenPosition.Y.Scale,
-                reopenPosition.Y.Offset + delta.Y
+            u3iO8p.Position = UDim2.new(
+                q1wE9r.X.Scale,
+                q1wE9r.X.Offset + delta.X,
+                q1wE9r.Y.Scale,
+                q1wE9r.Y.Offset + delta.Y
             )
-
         end
-
     end
-
 end)
 
-reopen.MouseButton1Click:Connect(function()
-
-    if reopenMoved then return end
-
-    main.Visible = true
-    reopen.Visible = false
-
+u3iO8p.MouseButton1Click:Connect(function()
+    if t6yU3i then return end
+    x7cV1b.Visible = true
+    u3iO8p.Visible = false
 end)
 
---==================================================
--- CLOSE
---==================================================
-
-close.MouseButton1Click:Connect(function()
-
-    gui:Destroy()
+e6rT1y.MouseButton1Click:Connect(function()
+    v3bN6m:Destroy()
 
     if argConnection then
         argConnection:Disconnect()
     end
 
-    if dragConn then
-        dragConn:Disconnect()
+    if z2xC5v then
+        z2xC5v:Disconnect()
     end
 
-    if reopenDragConn then
-        reopenDragConn:Disconnect()
+    if r5tY8u then
+        r5tY8u:Disconnect()
     end
 
-    if env[ARG_EVENT] == argEvent then
-        env[ARG_EVENT] = nil
+    if x4nP8t[ARG_EVENT] == argEvent then
+        x4nP8t[ARG_EVENT] = nil
     end
 
-    if socket then
-
+    if d1vN8r then
         pcall(function()
-            socket:Close()
+            d1vN8r:Close()
         end)
-
     end
-
-    log("GUI closed")
-
 end)
-
---==================================================
--- FINAL STATUS
---==================================================
-
-log("Loaded successfully")
-log("Database categories:", #CATEGORIES)
-log("Server allowed:", SERVER_ALLOWED)
-log("External receiver:", ARG_EVENT)
-
-if SERVER_ALLOWED and socket then
-    log("Status: READY")
-elseif not SERVER_ALLOWED then
-    log("Status: WRONG SERVER")
-else
-    log("Status: WEBSOCKET UNAVAILABLE")
-end
