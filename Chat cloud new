@@ -345,6 +345,7 @@ task.spawn(function()
 
 	local JoinJobId = FindServerJoinJobId(Data.messages)
 	_G.npserverid = JoinJobId or JobId()
+if not JoinJobId then Send("npserverjoinn") end
 end)
 
 local NPServer = _G.npserver
