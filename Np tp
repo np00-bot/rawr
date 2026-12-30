@@ -1,5 +1,4 @@
 
-
 local TeleportService = game:GetService("TeleportService")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
@@ -10,8 +9,10 @@ task.spawn(function()
         task.wait(0.01)
     end
 end)
+
 local PLACE_ID = 4924922222
 local TARGET_JOB_ID = _G.npserverid
+
 local QUEUE_SCRIPT = [[
 task.wait(20)
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/C-/refs/heads/main/test%20np"))()
@@ -32,7 +33,29 @@ local cancelled = false
 local screenGui = nil
 
 ----------------------------------------------------------------
--- tp
+-- SERVER UNAVAILABLE NOTIFICATION
+----------------------------------------------------------------
+
+local function notifyServerUnavailable()
+    local event =
+        (getgenv and getgenv().npserver)
+        or _G.npserver
+
+    if typeof(event) == "Instance"
+        and event:IsA("BindableEvent") then
+
+        event:Fire("server unavailable")
+
+        warn("[Script] npserver fired: server unavailable")
+    else
+        warn("[Script] npserver BindableEvent not found.")
+    end
+end
+
+----------------------------------------------------------------
+-- TELEPORT
+----------------------------------------------------------------
+
 local function teleportNow(jobId)
     if teleportStarted or cancelled then
         return
@@ -61,6 +84,7 @@ local function teleportNow(jobId)
 
     if screenGui then
         screenGui:Destroy()
+        screenGui = nil
     end
 
     local success, err = pcall(function()
@@ -73,9 +97,34 @@ local function teleportNow(jobId)
 
     if not success then
         warn("[Script] Teleport failed:", err)
+
+        notifyServerUnavailable()
         teleportStarted = false
     end
 end
+
+----------------------------------------------------------------
+-- TELEPORT FAILURE DETECTION
+----------------------------------------------------------------
+
+TeleportService.TeleportInitFailed:Connect(function(
+    playerWhoFailed,
+    teleportResult,
+    errorMessage
+)
+    if playerWhoFailed ~= player then
+        return
+    end
+
+    warn(
+        "[Script] TeleportInitFailed:",
+        teleportResult,
+        errorMessage
+    )
+
+    notifyServerUnavailable()
+    teleportStarted = false
+end)
 
 ----------------------------------------------------------------
 -- ADMIN INVITE
@@ -93,12 +142,13 @@ if typeof(bus) == "Instance" and bus:IsA("BindableEvent") then
 
         local invitedJobId = packet.args[1]
 
-        if type(invitedJobId) ~= "string" or invitedJobId == "" then
+        if type(invitedJobId) ~= "string"
+            or invitedJobId == "" then
             return
         end
 
         warn("[Script] Admin invite received.")
-        
+
         cancelled = false
         teleportNow(invitedJobId)
     end)
@@ -121,6 +171,7 @@ end
 ----------------------------------------------------------------
 
 local existing = playerGui:FindFirstChild("NPJoinNotification")
+
 if existing then
     existing:Destroy()
 end
@@ -230,6 +281,7 @@ cancelBtn.MouseButton1Click:Connect(function()
 
     if screenGui then
         screenGui:Destroy()
+        screenGui = nil
     end
 end)
 
