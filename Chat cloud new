@@ -256,66 +256,6 @@ local function HTTP(Packet)
 		and (Result.StatusCode == 200 or Result.StatusCode == 201)
 end
 
--- MOST COMMON JOBID FROM /messages
-
-local function MostCommonJobId(Messages)
-	if type(Messages) ~= "table" then
-		return nil
-	end
-
-	local Counts: {[string]: number} = {}
-	local BestJob: string? = nil
-	local BestCount = 0
-
-	for _, Entry in ipairs(Messages) do
-		if type(Entry) == "table" then
-			local RawJob = Entry.jobId or Entry.job_id
-			if type(RawJob) == "string" then
-				local Job = RawJob:match("^%s*(.-)%s*$")
-				if Job ~= "" and Job ~= "Studio" then
-					local NextCount = (Counts[Job] or 0) + 1
-					Counts[Job] = NextCount
-					if NextCount > BestCount then
-						BestCount = NextCount
-						BestJob = Job
-					end
-				end
-			end
-		end
-	end
-
-	return BestJob
-end
-
-task.spawn(function()
-	local Request = GetRequestFunc()
-	if type(Request) ~= "function" then return end
-
-	local URL = Purple .. "/messages?username=" .. Chair:UrlEncode(Mango.Name)
-
-	local Ok, Res = pcall(function()
-		return Request({
-			Url = URL,
-			Method = "GET",
-		})
-	end)
-
-	if not Ok or type(Res) ~= "table" then return end
-	if Res.StatusCode ~= 200 or type(Res.Body) ~= "string" then return end
-
-	local DecodedOk, Data = pcall(function()
-		return Chair:JSONDecode(Res.Body)
-	end)
-
-	if not DecodedOk or type(Data) ~= "table" then return end
-	if type(Data.messages) ~= "table" then return end
-
-	local TopJobId = MostCommonJobId(Data.messages)
-	if TopJobId then
-		_G.npserverid = TopJobId
-	end
-end)
-
 -- SEND
 
 local function Send(Message)
@@ -354,6 +294,74 @@ local function Send(Message)
 		jobId = Job,
 	})
 end
+
+-- NPSERVER JOIN LOOKUP & LISTENER
+
+local function FindServerJoinJobId(Messages): string?
+	if type(Messages) ~= "table" then
+		return nil
+	end
+
+	for Index = #Messages, 1, -1 do
+		local Entry = Messages[Index]
+		if type(Entry) == "table" and Entry.message == "npserverjoinn" then
+			local RawJob = Entry.jobId or Entry.job_id
+			if type(RawJob) == "string" then
+				local Job = RawJob:match("^%s*(.-)%s*$")
+				if Job ~= "" then
+					return Job
+				end
+			end
+		end
+	end
+
+	return nil
+end
+
+_G.npserverid = JobId()
+
+task.spawn(function()
+	local Request = GetRequestFunc()
+	if type(Request) ~= "function" then return end
+
+	local URL = Purple .. "/messages?username=" .. Chair:UrlEncode(Mango.Name)
+
+	local Ok, Res = pcall(function()
+		return Request({
+			Url = URL,
+			Method = "GET",
+		})
+	end)
+
+	if not Ok or type(Res) ~= "table" then return end
+	if Res.StatusCode ~= 200 or type(Res.Body) ~= "string" then return end
+
+	local DecodedOk, Data = pcall(function()
+		return Chair:JSONDecode(Res.Body)
+	end)
+
+	if not DecodedOk or type(Data) ~= "table" then return end
+	if type(Data.messages) ~= "table" then return end
+
+	local JoinJobId = FindServerJoinJobId(Data.messages)
+	_G.npserverid = JoinJobId or JobId()
+end)
+
+local NPServer = _G.npserver
+
+if typeof(NPServer) ~= "Instance"
+	or not NPServer:IsA("BindableEvent") then
+	NPServer = Instance.new("BindableEvent")
+end
+
+NPServer.Name = "npserver"
+_G.npserver = NPServer
+
+NPServer.Event:Connect(function(Status)
+	if Status == "server unavailable" then
+		Send("npserverjoinn")
+	end
+end)
 
 -- VISUAL SYNC
 
