@@ -331,8 +331,8 @@ ConfirmFrame.ZIndex = 10
 ConfirmFrame.Parent = MainFrame
 Instance.new("UICorner", ConfirmFrame).CornerRadius = UDim.new(0, 8)
 
-local A = "wss://server1.vpacc1122.workers.dev/ws"
-local B = "wss://server2-dot.guys30341.workers.dev/ws"
+local A = "wss://server2-dot.guys30341.workers.dev/ws"
+local B = "wss://server1.vpacc1122.workers.dev/ws"
 _G.s = math.floor(os.time() / 43200) % 2 == 0 and A or B
 
 local ConfirmBox = Instance.new("Frame")
